@@ -1,0 +1,428 @@
+/* 业务入口把提交、跟进与验收集中在一处。 */
+.signin,
+.business-portal {
+  min-height: 100dvh;
+  background: #f7f8fa;
+  color: #292c38;
+}
+.portal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.portal-brand img {
+  width: 32px;
+  height: 32px;
+}
+.portal-brand strong {
+  font: 710 22px var(--display);
+  letter-spacing: -1px;
+}
+.portal-brand i {
+  height: 16px;
+  width: 1px;
+  background: #d8d8e0;
+  margin-inline: 3px;
+}
+.portal-brand > span {
+  font-size: 14px;
+  color: #666575;
+}
+.signin > header,
+.personal-header {
+  background: #fff;
+  border-bottom: 1px solid #e5e5eb;
+}
+.signin > header {
+  display: flex;
+  height: 69px;
+  align-items: center;
+  padding-inline: clamp(18px, 6vw, 90px);
+}
+.signin .signin-card {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  max-width: 870px;
+  width: calc(100% - 40px);
+  padding: 0;
+  margin: clamp(38px, 11vh, 120px) auto;
+  border: 1px solid #e2e1e8;
+  background: #fff;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 8px 36px #25203608;
+}
+.signin-form {
+  padding: 44px 42px;
+}
+.signin h1,
+.personal-heading h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  line-height: 1.3;
+}
+.signin-form > p,
+.sample-accounts > p,
+.personal-heading p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #686575;
+  margin: 7px 0 0;
+}
+.signin-form form {
+  margin-top: 28px;
+}
+.signin-form label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  margin: 17px 0;
+}
+.signin-form input {
+  padding: 10px 12px;
+  border: 1px solid #d8d6e0;
+  min-height: 42px;
+  font-size: 15px;
+  width: 100%;
+}
+.signin-form .primary {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 42px;
+}
+.signin-error {
+  font-size: 13px;
+  color: #a33b38;
+  line-height: 1.5;
+}
+.sample-accounts {
+  padding: 38px 27px;
+  border-left: 1px solid var(--line);
+  background: #fbfaff;
+}
+.sample-accounts h2 {
+  font-size: 17px;
+}
+.sample-accounts > p {
+  font-size: 13px;
+  margin: 4px 0 15px;
+}
+.account-choice {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 12px 9px;
+  align-items: flex-start;
+  text-align: left;
+  border: 1px solid transparent;
+}
+.account-choice + .account-choice {
+  margin-top: 5px;
+}
+.account-choice:hover,
+.account-choice[aria-pressed="true"] {
+  background: #f1edf8;
+  border-color: #e1d7ef;
+}
+.account-choice > i {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  background: #ede7f5;
+  color: #76529c;
+  border-radius: 9px;
+}
+.account-choice > span {
+  flex: 1;
+}
+.account-choice strong,
+.account-choice small,
+.account-choice em {
+  display: block;
+}
+.account-choice strong {
+  font-size: 14px;
+}
+.account-choice small,
+.account-choice em {
+  color: #716a7b;
+  font-size: 12px;
+  margin-top: 3px;
+  font-style: normal;
+}
+.account-choice > svg {
+  color: #8b8196;
+  align-self: center;
+}
+.personal-header > div,
+.business-portal .personal-main {
+  width: min(1120px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.personal-header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 65px;
+}
+.personal-header .profile {
+  gap: 8px;
+}
+.business-portal .personal-main {
+  padding: 36px 0 48px;
+}
+.personal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  margin-bottom: 23px;
+}
+.personal-heading p b {
+  font-weight: 600;
+  color: #423a4d;
+}
+.personal-heading .btn {
+  padding-inline: 18px;
+  min-height: 39px;
+}
+.personal-list {
+  background: #fff;
+  border: 1px solid #e3e2e8;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.personal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 19px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.personal-tabs {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+.personal-tabs button {
+  font-size: 14px;
+  padding: 8px 11px;
+  color: #655f6f;
+  white-space: nowrap;
+}
+.personal-tabs button[aria-pressed="true"] {
+  background: #f0eaf8;
+  color: #663aa0;
+  font-weight: 650;
+}
+.personal-tabs small {
+  font: 12px var(--mono);
+  margin-left: 2px;
+}
+.personal-toolbar .searchfield {
+  width: 185px;
+}
+.personal-header .profile b {
+  font-size: 14px;
+}
+.personal-table {
+  font-size: 14px;
+}
+.personal-table th {
+  background: #fbfafc;
+}
+.personal-table td {
+  padding-block: 14px;
+}
+.personal-table tr {
+  cursor: default;
+}
+.personal-table td:first-child {
+  white-space: normal;
+  width: 40%;
+  min-width: 160px;
+}
+.personal-table td a {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.personal-table td a:hover {
+  color: var(--accent);
+}
+.personal-table td small {
+  display: block;
+  font-size: 12px;
+  color: #777180;
+  margin-top: 5px;
+}
+.btn.row-action {
+  font-size: 13px;
+  min-height: 29px;
+  padding: 4px 9px;
+  border-color: transparent;
+  color: #695b78;
+  background: transparent;
+}
+.btn.row-action.attention {
+  background: #f2eafa;
+  color: #6738a1;
+  font-weight: 600;
+}
+.btn.row-action:hover {
+  background: #ede8f3;
+}
+.account-panel {
+  padding: 22px;
+}
+.account-panel > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.account-panel p {
+  font-size: 14px;
+  color: #675e70;
+  line-height: 1.6;
+  margin: 10px 0;
+}
+.account-panel .btn {
+  margin-top: 16px;
+}
+.optional-fields {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.optional-fields summary {
+  cursor: pointer;
+  color: #675875;
+  font-size: 14px;
+}
+.optional-fields > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .signin .signin-card {
+    margin: 24px auto;
+    max-width: 440px;
+    grid-template-columns: 1fr;
+  }
+  .signin-form {
+    padding: 24px;
+  }
+  .sample-accounts {
+    padding: 19px 22px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .account-choice {
+    padding: 7px;
+  }
+  .account-choice em {
+    display: none;
+  }
+  .signin-form form {
+    margin-top: 16px;
+  }
+  .personal-header > div,
+  .business-portal .personal-main {
+    width: calc(100% - 28px);
+  }
+  .business-portal .personal-main {
+    padding-block: 24px;
+  }
+  .personal-heading h1,
+  .signin h1 {
+    font-size: 25px;
+  }
+  .personal-toolbar {
+    padding: 10px;
+    gap: 8px;
+  }
+  .personal-toolbar .searchfield {
+    width: 100%;
+  }
+  .personal-tabs {
+    width: 100%;
+    overflow: auto;
+  }
+  .personal-tabs button {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .personal-table thead {
+    display: none;
+  }
+  .personal-table,
+  .personal-table tbody {
+    display: block;
+  }
+  .personal-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+    border-bottom: 1px solid var(--line);
+    padding: 13px 14px;
+    align-items: center;
+  }
+  .personal-table td,
+  .personal-table td:first-child,
+  .personal-table td:last-child {
+    display: block;
+    border: 0;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+  }
+  .personal-table td[data-caption] {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .personal-table td[data-caption]::before {
+    content: attr(data-caption) "　";
+  }
+  .personal-table td:nth-child(4) {
+    grid-column: 1;
+  }
+  .personal-table td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 2/4;
+  }
+  .personal-table td:nth-child(2) {
+    justify-self: end;
+  }
+  .personal-table td small {
+    margin-top: 2px;
+  }
+  .personal-heading {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 390px) {
+  .portal-brand {
+    gap: 6px;
+  }
+  .portal-brand strong {
+    font-size: 20px;
+  }
+  .portal-brand > span {
+    font-size: 12px;
+  }
+  .personal-header .avatar {
+    width: 25px;
+  }
+  .personal-tabs button {
+    padding: 6px 5px;
+  }
+  .signin .signin-card {
+    width: calc(100% - 24px);
+  }
+}

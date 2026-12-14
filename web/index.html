@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7fa" />
+    <title>工作台概览 · Flowdesk 需求管理平台</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/portal.css" />
+    <link rel="stylesheet" href="/desks.css" />
+    <link rel="stylesheet" href="/record.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主内容</a>
+    <div id="sync-warning" class="sync-warning" role="status" hidden>连接暂时中断，当前显示上次同步的需求。恢复连接后会自动更新。</div>
+    <div id="app" aria-busy="true"><p class="load">正在载入需求工作台…</p></div>
+    <div id="overlay"></div>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

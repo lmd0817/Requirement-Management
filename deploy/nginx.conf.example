@@ -1,0 +1,26 @@
+# Flowdesk 生产环境 Nginx HTTPS 反向代理配置示例
+server {
+    listen 80;
+    server_name flowdesk.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name flowdesk.example.com;
+
+    ssl_certificate     /etc/nginx/ssl/flowdesk.crt;
+    ssl_certificate_key /etc/nginx/ssl/flowdesk.key;
+
+    # 允许单次多附件上传 (上限略高于后端 18MB 限制)
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

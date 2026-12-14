@@ -1,0 +1,391 @@
+/* 原单、变更材料和办理表单共用标签与数值的排列方式。 */
+.drawer {
+  width: min(690px, 100%);
+  color: var(--ink);
+}
+.drawer .record-head {
+  padding: 18px 24px 13px;
+  background: #fff;
+}
+.record-head .eyeline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.record-head .btn.record-share {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  min-height: 28px;
+  padding: 3px 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.record-head .btn.record-share:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.record-head .code,
+.record-change .code {
+  font: 12px var(--mono);
+  color: #625c69;
+  letter-spacing: 0.025em;
+}
+.record-head h2 {
+  overflow-wrap: anywhere;
+  margin: 8px 0 4px;
+  font-size: clamp(20px, 2.3vw, 27px);
+  line-height: 1.33;
+  letter-spacing: -0.035em;
+}
+.record-byline {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.record-byline i {
+  margin: 0 0.55em;
+  font-style: normal;
+}
+.record-handoff {
+  display: flex;
+  flex-shrink: 0;
+  gap: 13px;
+  align-items: flex-start;
+  margin: 0 24px 13px;
+  padding: 11px 14px;
+  border-left: 3px solid #647a80;
+  background: #f1f5f5;
+  border-radius: 2px 6px 6px 2px;
+}
+.record-handoff.needs-me {
+  background: var(--tint);
+  border-left-color: var(--accent);
+}
+.record-handoff.finished {
+  background: #f3f6f4;
+  border-left-color: #658777;
+}
+.record-handoff-label {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #464e53;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.record-handoff [data-handoff-actor] {
+  font-size: 14px;
+  margin-right: 8px;
+}
+.record-handoff [data-handoff-instruction] {
+  color: #4e515a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.record-tabs {
+  margin: 0;
+  padding: 0 24px;
+  overflow-x: auto;
+  white-space: nowrap;
+  gap: 20px;
+}
+.record-tabs button {
+  flex-shrink: 0;
+}
+.record-body {
+  padding: 17px 24px 24px;
+  overflow-wrap: anywhere;
+}
+.record-terms {
+  margin: 0 0 18px;
+}
+.record-terms header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.record-terms h3,
+.record-body .detail-section h3,
+.record-context h3 {
+  font-size: 15px;
+  margin: 0;
+  color: var(--ink);
+}
+.record-terms header span {
+  color: #5f646f;
+  font-size: 12px;
+}
+.record-facts {
+  margin: 0;
+  font-size: 14px;
+}
+.record-facts > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0 0;
+}
+.record-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.record-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.record-date {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.record-date.risk-text {
+  color: #9a502d;
+}
+.record-body .detail-section {
+  margin: 0 0 17px;
+}
+.record-body .record-note {
+  white-space: pre-line;
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.record-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 7px;
+}
+.record-files .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.record-original {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.record-original summary {
+  color: #413e48;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.record-original[open] {
+  padding-bottom: 18px;
+}
+.record-original .info-grid {
+  border: 0;
+  padding-bottom: 0;
+}
+.record-body .timeline {
+  padding-top: 3px;
+}
+.record-body .timeline p {
+  white-space: pre-line;
+}
+.record-change {
+  padding: 14px 13px 16px;
+}
+.record-change + .record-change {
+  margin-top: 10px;
+}
+.change-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+.record-change > h3 {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 9px 0 2px;
+}
+.record-change .change-reason,
+.decision-note p,
+.change-comparison p,
+.record-change .applied-outcome {
+  white-space: pre-line;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.change-path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  gap: 12px;
+}
+.change-path li {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.change-path i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  font: normal 10px var(--mono);
+  border-radius: 50%;
+  background: #eeedf0;
+  color: #64616c;
+}
+.change-path li.current i {
+  color: #fff;
+  background: var(--accent);
+}
+.change-path li.finished i {
+  color: #406753;
+  background: #e6f0e9;
+}
+.change-path b,
+.change-path span,
+.change-path time {
+  display: block;
+}
+.change-path b {
+  line-height: 17px;
+  font-size: 12px;
+}
+.change-path span,
+.change-path time {
+  margin-top: 3px;
+  color: #66616c;
+  font-size: 11px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.change-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+.change-comparison > div {
+  padding: 10px 12px;
+}
+.change-comparison > div + div {
+  border-left: 1px solid var(--line);
+  background: #f7f8fa;
+}
+.change-comparison h4 {
+  font-size: 12px;
+  margin: 0;
+  color: #55515c;
+}
+.change-comparison p {
+  font-size: 13px;
+  margin: 5px 0;
+  color: var(--ink);
+}
+.change-comparison small {
+  color: #5e5965;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.decision-note {
+  margin: 10px 0;
+}
+.decision-note b {
+  color: #595361;
+  font-size: 12px;
+}
+.decision-note p {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.record-change .applied-outcome {
+  padding: 7px 9px;
+  margin-top: 9px;
+  background: #f1f5f4;
+  border-radius: 4px;
+  color: #3d5a50;
+  font-size: 12px;
+}
+.record-change .actions:empty {
+  display: none;
+}
+.form-grid .record-context {
+  margin: 0;
+  padding: 11px 13px;
+  background: #f7f8fa;
+  border-left: 2px solid #c6ced3;
+  border-radius: 2px 5px 5px 2px;
+}
+.record-context h3 {
+  font-size: 13px;
+}
+.record-context .record-facts > div {
+  padding-top: 5px;
+  grid-template-columns: 85px minmax(0, 1fr);
+}
+.record-context .record-facts dt,
+.record-context .record-facts dd {
+  font-size: 13px;
+}
+.record-form-help {
+  color: #605a67;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.form-compare {
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .drawer .record-head {
+    padding: 14px 15px 10px;
+  }
+  .record-handoff {
+    margin: 0 15px 10px;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .record-tabs {
+    padding: 0 15px;
+    gap: 15px;
+  }
+  .record-body {
+    padding: 14px 15px 20px;
+  }
+  .record-facts > div {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .change-path {
+    gap: 6px;
+  }
+  .change-path li {
+    gap: 4px;
+  }
+  .change-path time {
+    font-size: 10px;
+  }
+  .change-comparison > div {
+    padding: 8px;
+  }
+}
+@media (max-height: 560px) {
+  .dialog.drawer {
+    display: block;
+    overflow-y: auto;
+  }
+  .drawer .detail-content {
+    overflow: visible;
+  }
+}

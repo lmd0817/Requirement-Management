@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/data/
+node_modules/
+*.tsbuildinfo
+/.codegraph/
+/agent_memory/
+
