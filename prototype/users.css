@@ -1,0 +1,569 @@
+/* Directory layout responds to the available content width, including the side panel. */
+#directory {
+  container-type: inline-size;
+  --ud-gap: 20px;
+}
+
+.ud-tools,
+.ud-ops,
+.ud-roles,
+.ud-statuses,
+.ud-person,
+.ud-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ud-tools,
+.ud-roles,
+.ud-summary {
+  flex-wrap: wrap;
+}
+.ud-list {
+  padding: 0;
+  overflow: hidden;
+}
+.ud-controls {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 17%) minmax(130px, 17%) auto;
+  gap: 12px;
+  padding: var(--ud-gap) var(--ud-gap) 6px;
+}
+.ud-controls select,
+.ud-controls input {
+  height: 40px;
+  font-size: 13px;
+}
+.ud-controls input {
+  max-width: 420px;
+}
+.ud-controls .quiet {
+  min-width: 52px;
+  height: 38px;
+}
+.ud-statuses {
+  gap: 26px;
+  padding: 0 var(--ud-gap);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.ud-statuses button {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 48px;
+}
+.ud-statuses button:hover,
+.ud-statuses [aria-pressed='true'] {
+  color: var(--accent);
+}
+.ud-statuses [aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+  font-weight: 650;
+}
+.ud-statuses span {
+  font-size: 12px;
+  background: #f0f3f8;
+  min-width: 20px;
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+.ud-statuses [aria-pressed='true'] span {
+  background: var(--soft);
+}
+
+.ud-list table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  color: var(--body);
+  font-size: 13px;
+}
+.ud-list th {
+  padding: 11px 7px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+  background: #f8f9fc;
+}
+.ud-list td {
+  padding: 13px 7px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ud-list th:nth-child(1) {
+  width: 18%;
+}
+.ud-list th:nth-child(2) {
+  width: 12%;
+}
+.ud-list th:nth-child(3) {
+  width: 10%;
+}
+.ud-list th:nth-child(4) {
+  width: 6%;
+}
+.ud-list th:nth-child(5),
+.ud-list th:nth-child(6),
+.ud-list th:nth-child(7) {
+  width: 10%;
+}
+.ud-list th:nth-child(8) {
+  width: 24%;
+}
+.ud-list td:nth-child(5) small,
+.ud-list td:nth-child(6) small {
+  display: block;
+}
+.ud-list :is(th, td):first-child {
+  padding-left: var(--ud-gap);
+}
+.ud-list :is(th, td):last-child {
+  padding-right: var(--ud-gap);
+}
+.ud-list tbody tr:hover {
+  background: #fafbff;
+}
+.ud-person {
+  text-align: left;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+}
+.ud-person .avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.ud-person > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ud-person b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ud-person code {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.ud-self {
+  background: var(--soft);
+  color: var(--accent);
+  padding: 1px 5px;
+  margin-left: 6px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.ud-roles {
+  gap: 5px;
+}
+.ud-roles span {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: #f0f3f9;
+}
+.ud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.ud-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a8b3c3;
+}
+.ud-on {
+  color: var(--green);
+}
+.ud-on::before {
+  background: #11a47b;
+}
+.ud-change {
+  display: block;
+  color: #ac6415;
+  padding-left: 13px;
+}
+.ud-ops {
+  flex-wrap: wrap;
+  gap: 0 13px;
+}
+.ud-link,
+.ud-ops button {
+  color: var(--accent);
+  font-size: 13px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+.ud-ops .ud-red {
+  color: var(--warn);
+}
+.ud-ops button:hover,
+.ud-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@container (min-width: 741px) and (max-width: 1020px) {
+  .ud-list {
+    --ud-gap: 13px;
+  }
+  .ud-list td,
+  .ud-list th {
+    padding-inline: 4px;
+  }
+  .ud-list td,
+  .ud-ops button,
+  .ud-link {
+    font-size: 12px;
+  }
+  .ud-ops {
+    gap: 0 8px;
+  }
+  .ud-person {
+    gap: 7px;
+  }
+}
+@container (max-width: 740px) {
+  .ud-list {
+    --ud-gap: 16px;
+  }
+  .ud-list thead {
+    display: none;
+  }
+  .ud-list :is(table, tbody) {
+    display: block;
+  }
+  .ud-list tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 17px var(--ud-gap) 10px;
+  }
+  .ud-list tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .ud-list tr td,
+  .ud-list tr td:first-child,
+  .ud-list tr td:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+  }
+  .ud-list [data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .ud-roles {
+    justify-content: flex-end;
+  }
+  #directory .titlebar {
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  #directory .titlebar p {
+    font-size: 12px;
+  }
+  .ud-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .ud-controls .query {
+    grid-column: 1/-1;
+  }
+  .ud-controls input {
+    max-width: none;
+  }
+  .ud-controls select {
+    padding-inline: 7px;
+  }
+  .ud-statuses {
+    gap: 4px 16px;
+    padding-block: 7px;
+  }
+  .ud-statuses button {
+    min-height: 33px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .ud-list tr td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ud-list tr td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: end;
+  }
+  .ud-list tr td:nth-child(3)::before {
+    content: none;
+  }
+  .ud-list tr td:nth-child(2) {
+    grid-column: 1/-1;
+  }
+  .ud-list tr td:nth-child(5),
+  .ud-list tr td:nth-child(6) {
+    grid-row: 3;
+    align-items: start;
+    text-align: right;
+  }
+  .ud-list tr td:nth-child(4),
+  .ud-list tr td:nth-child(7) {
+    grid-row: 4;
+  }
+  .ud-list tr td:nth-child(8) {
+    grid-column: 1/-1;
+    grid-row: 5;
+    justify-content: end;
+    padding-top: 4px;
+    border-top: 1px dashed var(--line);
+  }
+  .ud-ops {
+    gap: 0 20px;
+  }
+  .ud-ops button {
+    min-height: 36px;
+  }
+}
+@container (max-width: 434px) {
+  .ud-statuses {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+  }
+  .ud-statuses button {
+    flex-direction: column;
+    gap: 1px;
+    padding-bottom: 4px;
+  }
+  .ud-statuses span {
+    order: -1;
+    background: transparent;
+    font-size: 14px;
+  }
+}
+@container (max-width: 347px) {
+  .ud-list {
+    --ud-gap: 12px;
+  }
+  .ud-controls {
+    gap: 6px;
+  }
+  .ud-controls select {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .ud-list tr {
+    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ud-list tr td {
+    gap: 4px;
+  }
+  .ud-link,
+  .ud-ops button {
+    font-size: 12px;
+  }
+  .ud-ops {
+    gap: 0 12px;
+  }
+  .ud-person {
+    gap: 5px;
+  }
+  .ud-person .avatar {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+#dialog:has(.ud-modal) {
+  max-width: min(540px, 94vw);
+}
+.ud-modal {
+  overflow-wrap: anywhere;
+}
+.ud-modal .ud-summary {
+  padding: 15px;
+  background: var(--wash);
+  border-radius: 11px;
+}
+.ud-summary .ud-person {
+  flex: 1;
+}
+.ud-modal .ud-change {
+  padding: 0;
+}
+.ud-modal dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 18px;
+  margin: 18px 0;
+  font-size: 13px;
+}
+.ud-modal dd {
+  display: block;
+}
+.ud-modal h3 {
+  margin-top: 22px;
+}
+.ud-modal ul {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.ud-modal li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--body);
+}
+.ud-modal time {
+  display: block;
+  margin-bottom: 2px;
+}
+.ud-modal form > *,
+.ud-modal input,
+.ud-modal select {
+  min-width: 0;
+}
+.ud-modal input[readonly] {
+  background: var(--wash);
+  color: var(--muted);
+}
+.ud-password {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ud-summary + .ud-password {
+  margin-top: 18px;
+}
+.ud-password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.ud-password-row input,
+.ud-password-row .ud-link {
+  grid-area: 1 / 1;
+}
+.ud-password-row input {
+  padding-right: 48px;
+}
+.ud-password-row .ud-link {
+  justify-self: end;
+  padding-inline: 10px;
+}
+@media (max-width: 380px) {
+  .ud-password-row .soft {
+    grid-row: 2;
+  }
+}
+.ud-transfer {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.ud-transfer summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.ud-transfer[hidden] {
+  display: none;
+}
+.ud-modal button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ud-modal fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.ud-modal legend {
+  font-size: 13px;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.ud-permissions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.ud-permissions > * {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 11px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ud-permissions small {
+  display: block;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.ud-permissions label:has(input) {
+  cursor: pointer;
+}
+.ud-permissions label:has(:checked) {
+  border-color: #abb4f9;
+  background: #f5f6ff;
+  color: var(--accent);
+}
+.ud-modal input[type='checkbox'] {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.ud-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.ud-error {
+  background: #fff1ee;
+  color: var(--warn);
+  padding: 9px 11px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+@media (max-width: 530px) {
+  .ud-permissions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ud-permissions > * {
+    padding: 9px;
+  }
+  .ud-summary .ud-person {
+    flex-basis: 100%;
+  }
+  .ud-modal .fields {
+    grid-template-columns: 100%;
+  }
+  .ud-modal .actions {
+    gap: 6px;
+  }
+}

@@ -24,7 +24,8 @@ export function BaselinesPage({
   const [viewTab, setViewTab] = useState<"diff" | "snapshot">("diff");
 
   const active = versions.find((b) => b.id === selectedId) || versions[0];
-  const isManager = userHasRole(data.users.find((u) => u.id === data.me), "项目负责人");
+  const canCapture = userHasRole(data.users.find((u) => u.id === data.me), "项目负责人")
+    && data.projects.some((p) => p.effectiveManager === data.me && (!selectedProject || selectedProject === p.id));
 
   return (
     <div className="space-y-5">
@@ -35,7 +36,7 @@ export function BaselinesPage({
             固化各期确认交付快照, 自动对比后续新增、移出或验收标准变更。
           </p>
         </div>
-        {isManager && (
+        {canCapture && (
           <button
             type="button"
             onClick={onOpenCapture}
@@ -48,7 +49,7 @@ export function BaselinesPage({
 
       {!active ? (
         <div className="bg-white rounded-xl border border-slate-200">
-          <EmptyState title="当前筛选暂无基线记录" desc="项目负责人可点击右上角「确认本期范围」保存首版快照" />
+          <EmptyState title="当前筛选暂无基线记录" desc={canCapture ? "点击右上角「确认本期范围」保存首版快照" : "请选择您负责的项目，或联系管理员分配项目。"} />
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

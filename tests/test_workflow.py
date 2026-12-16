@@ -10,10 +10,11 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-from accounts import DEMO_ACCOUNTS, session_key
-from demo import PROJECT
-from unittest.mock import patch
-from server import Handler, initialize, connect
+from flowdesk.demo import DEMO_ACCOUNTS
+from flowdesk.security import session_key
+from flowdesk.demo import PROJECT
+from contextlib import contextmanager
+from flowdesk.legacy import Handler, initialize, connect
 from contextlib import closing
 
 
@@ -197,12 +198,22 @@ class WorkflowTest(unittest.TestCase):
         self.cmd(rid, "chen", "deliver", note="导出结果与月结表一致")
         self.assertEqual(self.cmd(rid, "su", "accept")["status"], "已完成")
 
+    @contextmanager
+    def different_manager(self):
+        with closing(connect(self.server.db)) as db, db:
+            db.execute("UPDATE projects SET manager='other' WHERE id='finance'")
+        try:
+            yield
+        finally:
+            with closing(connect(self.server.db)) as db, db:
+                db.execute("UPDATE projects SET manager='lin' WHERE id='finance'")
+
     def test_assign_and_schedule_is_scoped_and_atomic(self):
         rid = self.create()
         values = {"owner":"chen", "due":"2027-01-01", "acceptance":"金额一致"}
         self.cmd(rid, "su", "arrange", 403, **values)
         self.cmd(rid, "chen", "arrange", 403, **values)
-        with patch.dict(PROJECT["finance"], manager="other"):
+        with self.different_manager():
             self.assertEqual(self.call("requests/" + rid, dict(cmd="arrange",version=1,**values), "lin")[0], 404)
         for invalid in ({"owner":"su"}, {"due":"invalid"}, {"acceptance":""}):
             self.cmd(rid, "lin", "arrange", 400, **{**values, **invalid})
@@ -293,7 +304,7 @@ class WorkflowTest(unittest.TestCase):
         fid = r["attachments"][0]["id"]
         self.assertEqual(self.call("files/" + fid, actor="lu")[0], 404)
         self.assertEqual(self.call("files/" + fid, actor="chen"), (200, b"abc"))
-        with patch.dict(PROJECT["finance"], manager="another"):
+        with self.different_manager():
             self.assertFalse(
                 any(r["project"] == "finance" for r in self.state()["requests"])
             )

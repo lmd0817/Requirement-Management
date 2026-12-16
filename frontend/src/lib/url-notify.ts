@@ -36,17 +36,17 @@ export function buildHashUrl(
   return "#" + page + (qs ? "?" + qs : "");
 }
 
-export function loadReadMap(): Record<string, string> {
+export function loadReadMap(user: string): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(READ_KEY) || "{}") || {};
+    return JSON.parse(localStorage.getItem(`${READ_KEY}.${user}`) || "{}") || {};
   } catch {
     return {};
   }
 }
 
-export function saveReadMap(map: Record<string, string>): void {
+export function saveReadMap(user: string, map: Record<string, string>): void {
   try {
-    localStorage.setItem(READ_KEY, JSON.stringify(map));
+    localStorage.setItem(`${READ_KEY}.${user}`, JSON.stringify(map));
   } catch {
     // 忽略隐私模式写入限制
   }
@@ -54,7 +54,8 @@ export function saveReadMap(map: Record<string, string>): void {
 
 export function loadDesktopNotify(): boolean {
   try {
-    return localStorage.getItem(DESKTOP_KEY) === "1";
+    return typeof Notification !== "undefined" && Notification.permission === "granted"
+      && localStorage.getItem(DESKTOP_KEY) === "1";
   } catch {
     return false;
   }
@@ -68,11 +69,15 @@ export function saveDesktopNotify(enabled: boolean): void {
   }
 }
 
-export function countMyTodos(data: AppStateData): number {
-  return data.requests.filter((r) => {
+export function todoKeys(data: AppStateData) {
+  const keys = new Set<string>();
+  for (const r of data.requests) {
     const s = getNextStep(r, data.me);
-    return Boolean(s.cmd || s.tab === "tasks");
-  }).length;
+    if (s.cmd || s.tab === "tasks") {
+      keys.add([r.id, s.cmd || s.tab, s.item, r.transfer?.at, r.rounds?.length].join("/"));
+    }
+  }
+  return keys;
 }
 
 export function notifyDesktopIfPermitted(title: string, body: string): void {

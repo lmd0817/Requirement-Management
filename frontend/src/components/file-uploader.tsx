@@ -14,7 +14,7 @@ export const isImageFile = (name: string) => IMAGE_RE.test(name);
 
 async function encodeFile(file: File): Promise<EncodedFile> {
   if (file.size > 2097152) {
-    throw new Error(`文件「${file.name}」超过 2 MB 上限`);
+    throw new Error(`文件「${file.name}」超过 2 MiB 上限`);
   }
   const content = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -28,30 +28,40 @@ async function encodeFile(file: File): Promise<EncodedFile> {
 export function MultiFileUploader({
   files,
   onChange,
+  onReadingChange,
   compact = false,
 }: {
   files: EncodedFile[];
   onChange: (next: EncodedFile[]) => void;
+  onReadingChange: (reading: boolean) => void;
   compact?: boolean;
 }) {
   const [dragOver, setDragOver] = useState(false);
+  const [reading, setReading] = useState(false);
   const [err, setErr] = useState("");
 
   async function addFiles(list: FileList | null) {
-    if (!list || !list.length) return;
+    if (!list?.length || reading) return;
+    const added = Array.from(list);
+    if (files.length + added.length > 8) {
+      setErr("本次选择未添加，最多可附 8 个文件。");
+      return;
+    }
+    if ([...files, ...added].reduce((sum, f) => sum + f.size, 0) > 12 * 1024 * 1024) {
+      setErr("本次选择未添加，附件总大小不能超过 12 MiB。");
+      return;
+    }
     setErr("");
+    setReading(true);
+    onReadingChange(true);
     try {
-      const next = [...files];
-      for (const f of Array.from(list)) {
-        if (next.length >= 8) {
-          setErr("单次最多添加 8 个附件");
-          break;
-        }
-        next.push(await encodeFile(f));
-      }
-      onChange(next);
+      const encoded = await Promise.all(added.map(encodeFile));
+      onChange([...files, ...encoded]);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "附件读取失败");
+    } finally {
+      setReading(false);
+      onReadingChange(false);
     }
   }
 
@@ -77,10 +87,11 @@ export function MultiFileUploader({
         }`}
       >
         <UploadCloud className="h-4 w-4 text-indigo-500 shrink-0" />
-        <span>拖拽多个文件到此处, 或点击选择 (单文件 ≤ 2MB, 最多 8 个)</span>
+        <span>{reading ? "正在读取附件…" : "拖拽或点击添加附件（最多 8 个，单个 2 MiB，合计 12 MiB）"}</span>
         <input
           type="file"
           multiple
+          disabled={reading}
           className="hidden"
           onChange={(e) => {
             addFiles(e.target.files);
@@ -89,7 +100,7 @@ export function MultiFileUploader({
         />
       </label>
 
-      {err && <p className="text-[11px] text-rose-600">{err}</p>}
+      {err && <p role="alert" className="text-[11px] text-rose-600">{err}</p>}
 
       {files.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
@@ -103,7 +114,11 @@ export function MultiFileUploader({
               <span className="text-[10px] text-slate-400">({Math.max(1, Math.round(f.size / 1024))}KB)</span>
               <button
                 type="button"
-                onClick={() => onChange(files.filter((_, i) => i !== idx))}
+                disabled={reading}
+                onClick={() => {
+                  setErr("");
+                  onChange(files.filter((_, i) => i !== idx));
+                }}
                 className="text-slate-400 hover:text-rose-600 cursor-pointer"
                 aria-label="移除附件"
               >

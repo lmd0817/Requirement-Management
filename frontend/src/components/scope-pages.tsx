@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Download, FolderKanban, Search } from "lucide-react";
-import { computeBaselineDelta } from "../lib/role-queues";
+import { computeBaselineDelta, isBaselineCandidate } from "../lib/role-queues";
 import { COMMAND_LABELS, exportChangesCsv, exportRequestsCsv } from "../lib/workflow-rules";
 import type { AppStateData, RequestRecord } from "../types/demand";
 import { RequestTable } from "./request-table";
 import { EmptyState, StatusBadge } from "./ui-badges";
+import { WorkStatus } from "./work-status";
 
 export function ProjectScopePage({
   data,
@@ -23,8 +24,8 @@ export function ProjectScopePage({
 }) {
   const [scopeTab, setScopeTab] = useState("scope");
   const [query, setQuery] = useState("");
-  const projects = data.projects.filter((p) => !selectedProject || p.id === selectedProject);
-  const rows = data.requests.filter((r) => !selectedProject || r.project === selectedProject);
+  const projects = data.projects.filter((p) => p.effectiveManager === data.me && (!selectedProject || p.id === selectedProject));
+  const rows = data.requests.filter((r) => isBaselineCandidate(r) && projects.some((p) => p.id === r.project));
 
   const changedSet = new Set<string>();
   for (const p of data.projects) {
@@ -39,8 +40,8 @@ export function ProjectScopePage({
 
   const tabs = [
     { key: "scope", label: "本期范围", match: (r: RequestRecord) => r.scope },
-    { key: "dev", label: "开发中", match: (r: RequestRecord) => r.status === "开发中" },
-    { key: "wait", label: "待验收", match: (r: RequestRecord) => r.status === "待验收" },
+    { key: "dev", label: "开发中", match: (r: RequestRecord) => !r.presentation.ended && r.presentation.phase === 3 },
+    { key: "wait", label: "业务验收", match: (r: RequestRecord) => !r.presentation.ended && r.presentation.phase === 4 },
     { key: "done", label: "已完成", match: (r: RequestRecord) => r.status === "已完成" },
     { key: "changed", label: "基线后有变更", match: (r: RequestRecord) => changedSet.has(r.id) },
   ];
@@ -57,17 +58,17 @@ export function ProjectScopePage({
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">项目范围</h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          按项目核对本期已确认的交付范围、进度占比与基线后变更情况。
+          仅统计您负责的原有流程和负责人统筹单。直派和认领单由业务与开发自行确认。
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {projects.map((p) => {
-          const all = data.requests.filter((r) => r.project === p.id);
+          const all = rows.filter((r) => r.project === p.id);
           const scope = all.filter((r) => r.scope);
           const done = scope.filter((r) => r.status === "已完成").length;
           const pct = scope.length ? Math.round((done / scope.length) * 100) : 0;
-          const leadUser = data.users.find((u) => u.id === p.owner);
+          const leadUser = data.users.find((u) => u.id === p.effectiveManager);
 
           return (
             <article key={p.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between">
@@ -205,7 +206,7 @@ export function ChangesPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">变更记录</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">查看全量需求变更申请、开发影响评估与项目负责人决策依据。</p>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">查看变更申请、开发影响评估、业务意见与决定依据。</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -224,7 +225,7 @@ export function ChangesPage({
             className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
           >
             <option value="">全部变更状态</option>
-            {["待评估", "待决策", "本期增加", "放到下期", "维持原约定"].map((s) => (
+            {["待评估", "待业务确认", "待决策", "本期增加", "放到下期", "维持原约定", "已撤回", "已暂缓", "已取消"].map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
@@ -241,7 +242,8 @@ export function ChangesPage({
       {items.length ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {items.map(({ r, x }) => {
-            const cmd = x.status === "待评估" ? "impact" : x.status === "待决策" ? "decide" : "";
+            const cmd = x.status === "待评估" ? "impact" : x.status === "待决策" ? "decide" :
+              x.status === "待业务确认" ? "consent" : x.status === "放到下期" && !x.converted ? "convert" : "";
             return (
               <article key={`${r.id}-${x.id}`} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
@@ -249,16 +251,18 @@ export function ChangesPage({
                     <span className="font-mono text-xs text-slate-400">{r.id} / CR-{String(x.id).padStart(2, "0")} · {userName(x.author)}</span>
                     <StatusBadge status={x.status} />
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900">{x.proposal}</h3>
+                  <WorkStatus r={r} compact />
+                  <h3 className="text-sm font-bold text-slate-900 break-words">{x.proposal}</h3>
                   <p className="text-xs text-slate-500">{x.reason}</p>
                   {x.impact && (
                     <p className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg">
-                      <strong>开发评估:</strong> {x.impact}
+                      <strong>开发评估 · {x.assessor && userName(x.assessor)}</strong> {x.impact}
                     </p>
                   )}
+                  {x.consent && <p className="text-xs text-slate-700">业务意见 · {userName(x.consent.who)} · {x.consent.choice} · {x.consent.note}</p>}
                   {x.decisionNote && (
                     <p className="text-xs text-slate-700 bg-indigo-50/50 p-2.5 rounded-lg">
-                      <strong>决定理由:</strong> {x.decisionNote}
+                      <strong>决定理由 · {x.decider && userName(x.decider)}</strong> {x.decisionNote}
                     </p>
                   )}
                 </div>

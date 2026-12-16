@@ -1,152 +1,123 @@
-import { ArrowRight, CalendarClock } from "lucide-react";
-import { getHandoff, getNextStep, isClosed, isRiskRequest, todayKey } from "../lib/workflow-rules";
+import { ArrowRight, Eye } from "lucide-react";
+import { getHandoff, getNextStep } from "../lib/workflow-rules";
 import type { AppStateData, RequestRecord } from "../types/demand";
-import { EmptyState, PriorityTag, StatusBadge, UserAvatar } from "./ui-badges";
+import { EmptyState, PriorityTag } from "./ui-badges";
+import { modeLabel, RiskFlags, WorkStatus } from "./work-status";
+import "./board.css";
 
 interface RequestTableProps {
   rows: RequestRecord[];
   data: AppStateData;
   onSelect: (id: string, tab?: string) => void;
   onQuickCommand: (id: string, cmd: string, item?: number) => void;
+  onPreview?: (id: string) => void;
+  activeId?: string;
 }
 
-export function RequestTable({
-  rows,
-  data,
-  onSelect,
-  onQuickCommand,
-}: RequestTableProps) {
-  if (!rows.length) {
-    return (
-      <EmptyState
-        title="没有匹配的需求"
-        desc="尝试调整筛选条件、清空搜索关键词, 或切换至「全部可见」。"
-      />
-    );
-  }
+export function TicketMeta({ r, data }: { r: RequestRecord; data: AppStateData }) {
+  const { showProject, showPriority } = data.display.prefs;
+  const project = data.projects.find(p => p.id === r.project);
+  return (
+    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+      <code className="font-mono">{r.id}</code>
+      {showPriority && <PriorityTag priority={r.priority} />}
+      {showProject && (
+        <span className="min-w-0 truncate" title={project?.name}>
+          {project?.name || r.project} · {modeLabel(r.mode)}
+        </span>
+      )}
+    </div>
+  );
+}
 
-  const today = todayKey();
+export function DeliveryDates({ r }: { r: RequestRecord }) {
+  const verdict = r.rounds?.at(-1)?.result;
+  if (r.presentation.ended) {
+    return verdict?.pass && verdict.at ? <>验收 {verdict.at.slice(0, 10)}</> : <>已结束</>;
+  }
+  if (!r.due) return r.wanted ? <>期望 {r.wanted}</> : <>未排期</>;
+  return (
+    <>
+      <span className="block">承诺 {r.due}</span>
+      {r.forecastDue && r.forecastDue !== r.due && (
+        <span className={r.forecastDue > r.due ? "block text-rose-700" : "block text-slate-500"}>
+          预计 {r.forecastDue}
+        </span>
+      )}
+    </>
+  );
+}
+
+export function RequestTable({ rows, data, onSelect, onQuickCommand, onPreview, activeId }: RequestTableProps) {
+  if (!rows.length) return <EmptyState title="没有匹配的需求" desc="请尝试调整筛选条件。" />;
+  const { showProject, showDates } = data.display.prefs;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse">
+    <div className="board-table" role="region" aria-label="交付清单">
+      <table className="w-full table-fixed border-collapse text-left">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <th className="py-2.5 pl-4 pr-3 w-[34%]">需求与项目</th>
-            <th className="py-2.5 px-3 w-[11%]">状态</th>
-            <th className="py-2.5 px-3 w-[9%]">优先级</th>
-            <th className="py-2.5 px-3 w-[22%]">当前轮到谁</th>
-            <th className="py-2.5 px-3 w-[12%]">承诺交付日</th>
-            <th className="py-2.5 pl-3 pr-4 w-[12%] text-right">操作</th>
+          <tr className="border-b border-slate-200 bg-slate-50/80 text-xs text-slate-600">
+            <th scope="col">{showProject ? "需求 / 所属项目" : "需求"}</th>
+            <th scope="col" className="w-32">阶段 / 状态</th>
+            <th scope="col" className="w-[16%]">经办人 / 下一步</th>
+            {showDates && <th scope="col" className="w-34">交付时间</th>}
+            <th scope="col" className="w-[15%]">风险及异常</th>
+            <th scope="col" className="w-42 text-right">操作</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 text-sm">
-          {rows.map((r) => {
-            const proj = data.projects.find((p) => p.id === r.project);
-            const owner = data.users.find((u) => u.id === r.owner);
+        <tbody className="divide-y divide-slate-100 text-xs">
+          {rows.map(r => {
             const flow = getHandoff(r, data.users, data.projects);
             const step = getNextStep(r, data.me);
-            const isActionable = Boolean(step.cmd || step.tab === "tasks");
-            const actionType = step.cmd && !step.inspect ? "command" : "detail";
-            const overdue = !isClosed(r) && !!r.due && r.due < today;
-            const delayed = isRiskRequest(r) && !overdue;
-
+            const command = !step.inspect && step.cmd && r.actions.includes(step.cmd) ? step.cmd : undefined;
+            const actionable = command || step.inspect || step.tab === "tasks";
             return (
-              <tr
-                key={r.id}
-                onClick={() => onSelect(r.id, step.tab || "summary")}
-                className="group hover:bg-slate-50/90 transition-colors cursor-pointer"
-              >
-                <td className="py-3 pl-4 pr-3 align-middle">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="min-w-0 flex-1">
-                      <a
-                        href={`#req/${r.id}`}
-                        data-act="detail"
-                        data-id={r.id}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onSelect(r.id, "summary");
-                        }}
-                        className="text-[13.5px] font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1"
-                      >
-                        {r.title}
-                      </a>
-                      <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-500">
-                        <span className="font-mono text-[11px] text-slate-400">{r.id}</span>
-                        <span className="text-slate-300">·</span>
-                        <span className="truncate">{proj?.name || r.project}</span>
-                        {owner && (
-                          <>
-                            <span className="text-slate-300">·</span>
-                            <span className="inline-flex items-center gap-1 text-slate-500">
-                              <UserAvatar user={owner} size="sm" />
-                              {owner.name}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-
-                <td className="py-3 px-3 align-middle">
-                  <StatusBadge status={r.status} />
-                </td>
-
-                <td className="py-3 px-3 align-middle">
-                  <PriorityTag priority={r.priority} />
-                </td>
-
-                <td className="py-3 px-3 align-middle">
-                  <div className="text-xs font-medium text-slate-800" data-handoff-actor>
-                    {flow.actor}
-                  </div>
-                  <div
-                    className="text-[11px] text-slate-500 mt-0.5 line-clamp-1"
-                    data-handoff-instruction
-                  >
-                    {flow.instruction}
-                  </div>
-                </td>
-
-                <td className="py-3 px-3 align-middle tabular-nums">
-                  <div className="text-xs text-slate-700 font-medium">
-                    {r.due || <span className="text-slate-400 font-normal">待排期</span>}
-                  </div>
-                  {(overdue || delayed) && (
-                    <div className="inline-flex items-center gap-1 text-[11px] text-rose-600 font-medium mt-0.5">
-                      <CalendarClock className="h-3 w-3" />
-                      {overdue ? "已逾期" : `预计 ${r.forecastDue}`}
-                    </div>
-                  )}
-                </td>
-
-                <td
-                  className="py-3 pl-3 pr-4 align-middle text-right"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    data-cmd={actionType === "command" ? step.cmd : undefined}
-                    data-id={r.id}
-                    onClick={() => {
-                      if (actionType === "command" && step.cmd) {
-                        onQuickCommand(r.id, step.cmd, step.item);
-                      } else {
-                        onSelect(r.id, step.tab || "summary");
-                      }
+              <tr key={r.id} data-row={r.id} data-active={r.id === activeId}
+                onClick={() => onSelect(r.id, "summary")}
+                className="group cursor-pointer transition-colors hover:bg-slate-50/90 data-[active=true]:bg-indigo-50/60">
+                <td className="board-subject">
+                  <a href={`#req/${r.id}`} data-act="detail" data-id={r.id}
+                    onClick={e => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelect(r.id, "summary");
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer whitespace-nowrap ${
-                      isActionable
-                        ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-                        : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                    }`}
-                  >
-                    {step.label}
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
+                    title={r.title}
+                    className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+                    {r.title}
+                  </a>
+                  <TicketMeta r={r} data={data} />
+                </td>
+                <td><WorkStatus r={r} /></td>
+                <td className="text-slate-700">
+                  <div className="truncate font-medium" data-handoff-actor title={flow.actor}>{flow.actor}</div>
+                  <div className="mt-1 text-[11px] text-slate-500" data-handoff-instruction>{flow.instruction}</div>
+                </td>
+                {showDates && (
+                  <td className="text-[11px] text-slate-600 tabular-nums">
+                    <DeliveryDates r={r} />
+                  </td>
+                )}
+                <td className="board-risks">
+                  {r.presentation.flags.length ? <RiskFlags r={r} /> : <span className="board-none text-slate-400">—</span>}
+                </td>
+                <td className="board-actions" onClick={e => e.stopPropagation()}>
+                  <div className="flex flex-wrap items-center justify-end gap-1">
+                    {onPreview && (
+                      <button type="button" onClick={() => onPreview(r.id)} data-preview-id={r.id}
+                        className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-indigo-700"
+                        aria-label={`预览 ${r.id}`} title="快速预览">
+                        <Eye className="size-4" />
+                      </button>
+                    )}
+                    <button type="button" data-cmd={command} data-id={r.id}
+                      onClick={() => command ? onQuickCommand(r.id, command, step.item) : onSelect(r.id, step.tab || "summary")}
+                      className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 font-medium transition ${
+                        actionable ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100" : "text-slate-600 hover:bg-slate-100"
+                      }`}>
+                      {step.label}<ArrowRight className="size-3" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             );

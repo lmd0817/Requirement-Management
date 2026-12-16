@@ -1,0 +1,75 @@
+# Single-host deployment. The PostgreSQL port is never published.
+name: flowdesk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      FLOWDESK_DB_NAME: ${FLOWDESK_DB_NAME:-flowdesk}
+    secrets:
+      - postgres_password
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - backups:/backups
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/10-flowdesk.sh:ro
+      - ./deploy/backup.sh:/opt/flowdesk/backup.sh:ro
+      - ./deploy/restore.sh:/opt/flowdesk/restore.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 60s
+    logging: *logging
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${FLOWDESK_DB_NAME:-flowdesk}
+      PGUSER: flowdesk
+      PGPASSWORD_FILE: /run/secrets/db_password
+      FLOWDESK_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - db_password
+      - admin_password
+    ports:
+      - "127.0.0.1:${FLOWDESK_PORT:-8765}:8765"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *logging
+
+volumes:
+  pgdata:
+  backups:
+
+secrets:
+  postgres_password:
+    file: ${FLOWDESK_SECRETS_DIR:-./secrets}/postgres_password
+  db_password:
+    file: ${FLOWDESK_SECRETS_DIR:-./secrets}/db_password
+  admin_password:
+    file: ${FLOWDESK_SECRETS_DIR:-./secrets}/admin_password

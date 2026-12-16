@@ -1,19 +1,17 @@
 import React, { useState } from "react";
 import { KeyRound, ShieldAlert, X } from "lucide-react";
-import { apiRequest } from "../lib/api-client";
+import { apiRequest, MIN_PASSWORD_LENGTH } from "../lib/api-client";
 
 export function PasswordModal({
-  open,
   forced = false,
   onClose,
-  onLogout,
+  onUnauthorized,
   onSuccess,
 }: {
-  open: boolean;
   forced?: boolean;
   onClose: () => void;
-  onLogout?: () => void;
-  onSuccess: () => void;
+  onUnauthorized: () => void;
+  onSuccess: () => Promise<void>;
 }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -21,13 +19,16 @@ export function PasswordModal({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  if (!open) return null;
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setError("");
-    if (newPassword.length < 6) {
-      setError("新密码至少需要 6 个字符");
+    if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 128) {
+      setError(`新密码长度应为 ${MIN_PASSWORD_LENGTH} 至 128 个字符`);
+      return;
+    }
+    if (oldPassword === newPassword) {
+      setError("新密码不能与当前密码相同");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -36,11 +37,16 @@ export function PasswordModal({
     }
     setSaving(true);
     try {
-      await apiRequest("password", { oldPassword, newPassword });
+      await apiRequest("password", { oldPassword, newPassword }, onUnauthorized);
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      onSuccess();
+      try {
+        await onSuccess();
+      } catch {
+        setError("密码已修改，工作台加载失败。请刷新页面或使用新密码重新登录。");
+        return;
+      }
       if (!forced) onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "密码修改失败");
@@ -82,30 +88,24 @@ export function PasswordModal({
             </div>
           )}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">当前密码 *</label>
-            <input type="password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className={cls} />
+            <label htmlFor="old-password" className="block text-xs font-semibold text-slate-700 mb-1">当前密码 *</label>
+            <input id="old-password" name="oldPassword" autoComplete="current-password" type="password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className={cls} />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">新密码 (不少于 6 位) *</label>
-            <input type="password" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={cls} />
+            <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 mb-1">新密码（{MIN_PASSWORD_LENGTH} 至 128 位）*</label>
+            <input id="new-password" name="newPassword" autoComplete="new-password" type="password" required minLength={MIN_PASSWORD_LENGTH} maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={cls} />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">确认新密码 *</label>
-            <input type="password" required minLength={6} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={cls} />
+            <label htmlFor="confirm-password" className="block text-xs font-semibold text-slate-700 mb-1">确认新密码 *</label>
+            <input id="confirm-password" name="confirmPassword" autoComplete="new-password" type="password" required minLength={MIN_PASSWORD_LENGTH} maxLength={128} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={cls} />
           </div>
 
-          {error && <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>}
+          {error && <p role="alert" className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
-            {forced && onLogout ? (
-              <button type="button" onClick={onLogout} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 cursor-pointer">
-                退出登录
-              </button>
-            ) : (
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
-                取消
-              </button>
-            )}
+            <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
+              {forced ? "退出登录" : "取消"}
+            </button>
             <button type="submit" disabled={saving} className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
               {saving ? "保存中..." : "确认修改"}
             </button>

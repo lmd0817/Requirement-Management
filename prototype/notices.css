@@ -1,0 +1,188 @@
+/* 模拟群通知和个人提醒使用相同的状态色。 */
+.nt-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.nt-row,
+.nt-line,
+.nt-path,
+.nt-settings h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.nt-settings h2 svg {
+  color: var(--accent);
+}
+.nt-row {
+  justify-content: space-between;
+}
+.nt-settings p,
+.nt-inbox p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.nt-settings dl {
+  margin-top: 14px;
+}
+.nt-settings .pair {
+  padding-block: 12px;
+  border-block-end: 1px solid var(--line);
+}
+.nt-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin: 19px 0 6px;
+}
+.nt-form button,
+.nt-preference button {
+  min-height: 42px;
+}
+.nt-result,
+.nt-preference {
+  padding: 15px;
+  border-radius: 11px;
+  background: var(--wash);
+}
+.nt-result {
+  margin-top: 18px;
+}
+.nt-result button {
+  margin-top: 10px;
+}
+.nt-path {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.nt-settings h3 {
+  margin: 22px 0 6px;
+}
+.nt-line {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  color: var(--body);
+  font-size: 13px;
+}
+.nt-line time {
+  margin-left: auto;
+}
+.nt-preference {
+  margin-bottom: 18px;
+}
+.nt-preference .nt-row + .nt-row {
+  margin-top: 12px;
+  align-items: end;
+}
+.nt-preference label {
+  flex: 1;
+}
+.nt-preference button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.nt-inbox .nt-item {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  justify-content: space-between;
+  padding: 12px 0;
+  color: var(--body);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.nt-item b {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-top: 5px;
+}
+.nt-inbox .nt-follow {
+  margin-top: 18px;
+}
+.nt-item .tag {
+  margin-block: 2px;
+  white-space: normal;
+}
+.nt-item > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.nt-item .bd-state {
+  justify-items: start;
+  flex: none;
+  width: 90px;
+}
+.nt-flags:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.nt-flag {
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.nt-item:hover b,
+.nt-inbox .nt-all {
+  color: var(--accent);
+}
+.nt-inbox .nt-all {
+  margin-top: 16px;
+}
+@media (max-width: 1130px) {
+  .nt-settings {
+    grid-template-columns: 100%;
+  }
+}
+@media (max-width: 620px) {
+  .nt-form {
+    grid-template-columns: 100%;
+  }
+  .nt-result,
+  .nt-preference {
+    padding: 11px;
+  }
+  .nt-preference .nt-row {
+    gap: 7px;
+  }
+  .nt-inbox select {
+    padding-inline: 5px;
+  }
+  .nt-form button,
+  .nt-preference button {
+    padding-inline: 10px;
+  }
+  .nt-path {
+    gap: 4px;
+  }
+  .nt-path .tag {
+    padding-inline: 5px;
+  }
+  .nt-line time {
+    margin-left: 0;
+  }
+}
+@media (max-width: 374px) {
+  .nt-item > svg {
+    display: none;
+  }
+  header .nt-bell {
+    display: inline-flex;
+    flex: none;
+    width: 30px;
+  }
+  header:has(.nt-bell) .crumb:has(code) > svg {
+    display: none;
+  }
+  header:has(.nt-bell) .crumb:has(code) button {
+    font-size: 0;
+    gap: 0;
+  }
+}

@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from accounts import DEMO_ACCOUNTS
-from server import Handler, initialize
+from flowdesk.demo import DEMO_ACCOUNTS
+from flowdesk.legacy import Handler, initialize
 
 
 class QuietHandler(Handler):
@@ -207,6 +207,14 @@ class PlatformV2Test(unittest.TestCase):
         self.assertEqual(code, 200)
         poly_tok = poly_sess["token"]
 
+        _, initial, _ = self.call("state", token=poly_tok)
+        self.assertTrue(initial["mustChangePassword"])
+        self.assertFalse(initial["canCreate"])
+        self.assertEqual(initial["projects"], [])
+        self.assertEqual(self.call("requests", {}, token=poly_tok)[0], 403)
+        self.assertEqual(self.call(
+            "password", {"oldPassword": "PolyUser-123", "newPassword": "New-Poly-123"}, token=poly_tok
+        )[0], 200)
         _, poly_state, _ = self.call("state", token=poly_tok)
         self.assertEqual(
             poly_state["pages"],
@@ -232,11 +240,11 @@ class PlatformV2Test(unittest.TestCase):
             200,
         )
 
-        # 全能账号提单 -> 接单 -> 排期在同一项目流畅完成
+        # 兼任账号可以提交与统筹；同单的业务经办人不能同时负责开发。
         blob = {"name": "说明.txt", "content": base64.b64encode(b"only-work-p").decode()}
         code, req_res, _ = self.call(
             "requests",
-            {"title": "多角色自闭环需求", "project": "work-p", "description": "验证多角色与项目级联删除", "file": blob},
+            {"title": "多角色职责分离", "project": "work-p", "description": "验证多角色与项目级联删除", "file": blob},
             token=poly_tok,
         )
         self.assertEqual(code, 200, req_res)
@@ -246,7 +254,18 @@ class PlatformV2Test(unittest.TestCase):
         rec = next(r for r in st_after["requests"] if r["id"] == rid)
         fid = rec["attachments"][0]["id"]
         self.assertIn("arrange", rec["actions"])
-        self.assertIn("take", rec["actions"])
+        self.assertNotIn("take", rec["actions"])
+        self.assertNotIn("claim", rec["actions"])
+        take = dict(cmd="take", acceptance="条件", version=rec["version"])
+        self.assertEqual(self.call(f"requests/{rid}", take, token=poly_tok)[0], 403)
+        # 同一人仍能接手其他业务人员提交的需求。
+        _, su = self.login(*DEMO_ACCOUNTS["su"])
+        code, other, _ = self.call(
+            "requests", dict(title="跨人协作", project="work-p", description="由另一个账号验收"),
+            token=su["token"],
+        )
+        self.assertEqual(code, 200, other)
+        self.assertEqual(self.call("requests/" + other["id"], take, token=poly_tok)[0], 200)
 
         # 3. 删除空项目直接成功
         code, del_empty, _ = self.call("admin/projects/delete", {"id": "empty-p"}, token=admin_tok)
@@ -258,7 +277,7 @@ class PlatformV2Test(unittest.TestCase):
             "admin/projects/delete", {"id": "work-p", "force": True}, token=admin_tok
         )
         self.assertEqual(code, 200, del_force)
-        self.assertEqual(del_force["deletedRequests"], 1)
+        self.assertEqual(del_force["deletedRequests"], 2)
         # 被清理的孤立附件已无法访问
         self.assertEqual(self.call(f"files/{fid}", token=poly_tok)[0], 404)
 

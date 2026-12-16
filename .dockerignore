@@ -1,0 +1,15 @@
+# Allow only the runtime, migrations and built frontend into the build context.
+*
+!requirements.txt
+!server.py
+!flowdesk/
+flowdesk/**
+!flowdesk/**/*.py
+flowdesk/legacy.py
+!flowdesk/migrations/*.sql
+!web_dist/
+web_dist/**
+!web_dist/index.html
+!web_dist/mark.svg
+!web_dist/assets/*.css
+!web_dist/assets/*.js

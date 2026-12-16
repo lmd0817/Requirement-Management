@@ -1,0 +1,22 @@
+# Optional. Replace the internal class, hostname and certificate before applying.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flowdesk
+spec:
+  ingressClassName: internal
+  tls:
+    - hosts:
+        - flowdesk.example.invalid
+      secretName: flowdesk-tls
+  rules:
+    - host: flowdesk.example.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: flowdesk
+                port:
+                  name: http

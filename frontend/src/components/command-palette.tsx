@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, FileText, Search, X } from "lucide-react";
 import type { AppStateData, PageKey } from "../types/demand";
 import { PAGE_META } from "./app-shell";
-import { EmptyState, StatusBadge } from "./ui-badges";
+import { WorkStatus } from "./work-status";
+import { EmptyState } from "./ui-badges";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -36,7 +37,7 @@ export function CommandPalette({
     .filter((r) => {
       const pName = data.projects.find((p) => p.id === r.project)?.name || "";
       const ownerName = data.users.find((u) => u.id === r.owner)?.name || "";
-      return (r.id + " " + r.title + " " + pName + " " + ownerName)
+      return [r.id, r.title, pName, ownerName, r.presentation.title, r.presentation.state, r.presentation.label, r.nextStep.label].join(" ")
         .toLowerCase()
         .includes(q);
     })
@@ -121,7 +122,7 @@ export function CommandPalette({
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">{proj}</div>
                     </div>
-                    <StatusBadge status={r.status} />
+                    <WorkStatus r={r} compact />
                     <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-indigo-500 shrink-0" />
                   </button>
                 );

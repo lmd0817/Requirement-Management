@@ -1,0 +1,55 @@
+/* 表格同用于工作台、范围页和统计，按容器可用空间切换为两行摘要。 */
+.board-table, .board-lanes, .board-workspace {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.board-table :is(th, td) { padding: 0.75rem 0.625rem; }
+.board-table :is(th, td):first-child { padding-left: 1rem; }
+.board-table :is(th, td):last-child { padding-right: 1rem; }
+@container (min-width: 42rem) {
+  .board-groups { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@container (max-width: 41.999rem) {
+  .board-groups > :first-child { grid-column: 1 / -1; }
+}
+.board-table [data-row], .board-table [data-preview-id], .board-lanes [data-preview-id] {
+  scroll-margin-top: 5rem;
+}
+.board-columns { grid-template-columns: repeat(auto-fit, minmax(min(13.25rem, 100%), 1fr)); }
+.board-columns > :only-child .board-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+.board-columns > :only-child .board-stack > * { margin: 0; }
+.board-columns > :only-child .board-stack > :last-child { grid-column: 1 / -1; }
+@container (min-width: 34rem) {
+  .board-columns .board-toggle { display: none; }
+}
+@container (max-width: 33.999rem) {
+  .board-columns { grid-template-columns: minmax(0, 1fr); }
+  .board-columns > [data-open="false"]:not(:only-child) .board-stack,
+  .board-columns > :only-child .board-toggle { display: none; }
+}
+@container (max-width: 55rem) {
+  .board-table table, .board-table tbody { display: block; }
+  .board-table thead { display: none; }
+  .board-table tr {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(7rem, 1fr);
+    align-items: center;
+    padding: 0.875rem;
+    gap: 0.625rem;
+  }
+  .board-table tr td, .board-table tr td:first-child, .board-table tr td:last-child {
+    padding: 0;
+    min-width: 0;
+  }
+  .board-table .board-subject, .board-table .board-actions { grid-column: 1 / -1; }
+  .board-table .board-actions { border-top: 1px solid #f1f5f9; padding-top: 0.5rem; }
+  .board-risks:has(.board-none) { display: none; }
+}
+@container (max-width: 26rem) {
+  .board-table .board-risks { grid-column: 1 / -1; }
+  .board-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

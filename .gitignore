@@ -5,4 +5,8 @@ node_modules/
 *.tsbuildinfo
 /.codegraph/
 /agent_memory/
-
+/secrets/
+/.env
+/.venv/
+/.pytest_cache/
+*.dump

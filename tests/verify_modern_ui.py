@@ -12,8 +12,8 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from accounts import DEMO_ACCOUNTS
-from server import Handler, initialize
+from flowdesk.demo import DEMO_ACCOUNTS
+from flowdesk.legacy import Handler, initialize
 
 
 class QuietHandler(Handler):
@@ -57,9 +57,9 @@ def run_verify(out_dir: Path):
             expect(p.locator(".metric-card")).to_have_count(4)
 
             # 切换看板视图与列表视图
-            p.get_by_role("button", name="看板").click()
-            expect(p.get_by_text("评估与待排期")).to_be_visible()
-            p.get_by_role("button", name="列表").click()
+            p.get_by_role("button", name="看板", exact=True).click()
+            expect(p.locator("[data-board-lanes] [data-lane]").first).to_be_visible()
+            p.get_by_role("button", name="列表", exact=True).click()
 
             # 截图留存
             if actor == "su":
@@ -77,7 +77,7 @@ def run_verify(out_dir: Path):
                 # 打开详情抽屉并核对 6 阶段进度条 + 讨论评论区
                 p.locator("tbody tr").first.click()
                 expect(p.get_by_role("dialog")).to_be_visible()
-                expect(p.get_by_text("业务验收")).to_be_visible()
+                expect(p.get_by_role("dialog").get_by_text("业务验收", exact=True).first).to_be_visible()
                 p.screenshot(path=str(out_dir / "v1-drawer.png"))
 
                 # 测试讨论评论 Tab
@@ -93,7 +93,7 @@ def run_verify(out_dir: Path):
                 p.keyboard.press("Control+k")
                 expect(p.locator("#global-query")).to_be_visible()
                 p.locator("#global-query").fill("REQ-1048")
-                expect(p.get_by_text("按门店导出对账明细")).to_be_visible()
+                expect(p.get_by_role("dialog").get_by_text("按门店导出对账明细")).to_be_visible()
                 p.keyboard.press("Escape")
 
             if actor == "lin":
@@ -109,10 +109,11 @@ def run_verify(out_dir: Path):
 
                 # 验证 URL Hash 状态同步 (看板 + 项目筛选刷新不丢失)
                 p.locator('aside [data-act="nav"][data-val="projects"]').click()
-                p.get_by_role("button", name="看板").click()
+                p.get_by_role("button", name="看板", exact=True).click()
                 p.locator("aside").get_by_role("button", name="财务数字化").click()
                 p.reload()
-                expect(p.get_by_text("评估与待排期")).to_be_visible()
+                expect(p.locator("[data-board-lanes] [data-lane]").first).to_be_visible()
+                expect(p.get_by_role("button", name="清除项目筛选")).to_be_visible()
 
         # 2. 验证系统管理员控制台 + 运维设置页
         ap = ctx.new_page()
@@ -127,7 +128,7 @@ def run_verify(out_dir: Path):
         ap.locator('aside [data-act="nav"][data-val="admin_settings"]').click()
         expect(ap.locator("main h1")).to_have_text("运维与通知设置")
         ap.get_by_role("button", name="立即热备份").click()
-        expect(ap.get_by_text("flowdesk-backup-")).to_be_visible()
+        expect(ap.get_by_text("flowdesk-backup-").filter(has_not_text="热备份已生成")).to_be_visible()
         ap.screenshot(path=str(out_dir / "v3-admin-settings.png"))
 
         ap.locator('aside [data-act="nav"][data-val="admin_projects"]').click()
@@ -140,7 +141,10 @@ def run_verify(out_dir: Path):
         ap.locator('[name="id"]').fill("temp-proj")
         ap.locator('[name="name"]').fill("临时测试项目")
         ap.locator('[name="team"]').fill("数据产品组")
-        ap.get_by_role("button", name="确认保存").click()
+        expect(ap.locator('[name="mode"][value="direct"]')).to_be_checked()
+        ap.locator('[name="members"]').first.check()
+        ap.get_by_role("button", name="预览并发布").click()
+        ap.get_by_role("button", name="确认发布").click()
         expect(ap.get_by_text("临时测试项目")).to_be_visible()
         ap.get_by_role("button", name="删除项目 临时测试项目").click()
         ap.get_by_role("button", name="确认删除").click()
@@ -156,6 +160,7 @@ def run_verify(out_dir: Path):
         dlg.locator('[name="password"]').fill("Multi-12345")
         dlg.get_by_text("开发人员", exact=True).click()
         dlg.get_by_role("button", name="确认保存").click()
+        dlg.get_by_role("button", name="完成", exact=True).click()
         expect(ap.get_by_text("多角测试")).to_be_visible()
         ap.screenshot(path=str(out_dir / "v2-admin-multirole.png"))
 

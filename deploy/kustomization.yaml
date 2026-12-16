@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - k8s/db
+# Keep the scripts next to this generator so both Compose and Kubernetes
+# use the same files without relaxing Kustomize's file loading restrictions.
+configMapGenerator:
+  - name: flowdesk-postgres-scripts
+    files:
+      - init-db.sh
+      - backup.sh
+      - restore.sh
+    options:
+      # Script updates alone should not restart a single-instance database.
+      disableNameSuffixHash: true

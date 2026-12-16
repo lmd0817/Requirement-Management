@@ -3,6 +3,7 @@ import { ArrowRight, FolderKanban, Inbox, Layers, Shield, ShieldCheck } from "lu
 import { apiRequest, setToken } from "../lib/api-client";
 
 interface AuthPageProps {
+  demo: boolean;
   initialNotice?: string;
   onSuccess: () => Promise<void>;
 }
@@ -38,8 +39,8 @@ const DEMO_USERS = [
   },
 ];
 
-export function AuthPage({ initialNotice = "", onSuccess }: AuthPageProps) {
-  const requested = new URLSearchParams(location.search).get("account") || "";
+export function AuthPage({ demo, initialNotice = "", onSuccess }: AuthPageProps) {
+  const requested = demo ? new URLSearchParams(location.search).get("account") : null;
   const matched = DEMO_USERS.find((u) => u.account === requested)?.account || "";
   const [username, setUsername] = useState(matched);
   const [password, setPassword] = useState("");
@@ -76,26 +77,26 @@ export function AuthPage({ initialNotice = "", onSuccess }: AuthPageProps) {
         </div>
         <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
           <ShieldCheck className="h-4 w-4 text-indigo-600" />
-          本地安全工作区
+          {demo ? "演示工作区" : "企业工作区"}
         </span>
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          {/* 左侧: 登录表单 */}
+        <div className={`w-full ${demo ? "max-w-4xl grid grid-cols-1 md:grid-cols-12" : "max-w-md"} bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden`}>
           <section className="md:col-span-7 p-8 sm:p-10">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">登录工作台</h1>
             <p className="text-sm text-slate-500 mt-1.5">
-              支持多用户与多终端同时在线协作, 输入管理员分配的账号密码进入工作台。
+              请输入管理员分配的账号和密码。
             </p>
 
             <form id="signin-form" onSubmit={handleSubmit} className="mt-7 space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="login-username" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   账号
                 </label>
                 <input
                   name="username"
+                  id="login-username"
                   required
                   autoComplete="username"
                   autoCapitalize="none"
@@ -103,17 +104,18 @@ export function AuthPage({ initialNotice = "", onSuccess }: AuthPageProps) {
                   maxLength={80}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="请输入账号或从右侧选择体验角色"
+                  placeholder={demo ? "请输入账号或选择体验角色" : "请输入登录账号"}
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   密码
                 </label>
                 <input
                   name="password"
+                  id="login-password"
                   type="password"
                   required
                   autoComplete="current-password"
@@ -144,8 +146,7 @@ export function AuthPage({ initialNotice = "", onSuccess }: AuthPageProps) {
             </form>
           </section>
 
-          {/* 右侧: 快速体验身份 */}
-          <aside className="md:col-span-5 bg-slate-50/80 border-t md:border-t-0 md:border-l border-slate-200 p-7 sm:p-8 flex flex-col justify-center">
+          {demo && <aside className="md:col-span-5 bg-slate-50/80 border-t md:border-t-0 md:border-l border-slate-200 p-7 sm:p-8 flex flex-col justify-center">
             <h2 className="text-sm font-semibold text-slate-900">快速体验账号</h2>
             <p className="text-xs text-slate-500 mt-1 mb-4">
               点击角色卡可填入内置账号。多个标签页或设备可同时登录不同账号测试协作。
@@ -194,7 +195,7 @@ export function AuthPage({ initialNotice = "", onSuccess }: AuthPageProps) {
                 );
               })}
             </div>
-          </aside>
+          </aside>}
         </div>
       </main>
     </div>

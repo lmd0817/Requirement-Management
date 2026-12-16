@@ -1,6 +1,7 @@
 import type { AppStateData } from "../types/demand";
 
 const TOKEN_KEY = "flowdesk.token";
+export const MIN_PASSWORD_LENGTH = 10;
 
 export class ApiError extends Error {
   status: number;
@@ -35,20 +36,38 @@ export async function apiRequest<T>(
     ...(payload ? { body: JSON.stringify(payload) } : {}),
   });
 
-  const json = await resp.json().catch(() => ({ error: "服务响应格式异常" }));
+  const json = await resp.json().catch(() => null);
+  // 旧请求不能将刚登录的账号踢出，或将前一个会话的数据交给新账号。
+  if (token !== getToken()) throw new ApiError("登录会话已切换", 401);
   if (!resp.ok) {
     if (resp.status === 401 && url !== "session" && onUnauthorized) {
       onUnauthorized();
     }
-    throw new ApiError(json.error || "请求失败, 请稍后重试", resp.status);
+    throw new ApiError(json?.error || "请求失败，请稍后重试", resp.status);
   }
+  if (!json) throw new ApiError("服务响应格式异常", resp.status);
   return json as T;
+}
+
+// 显示设置沿用管理员入口权限，服务端再次检查实际账号。
+function withDisplayPage(data: AppStateData) {
+  if (data.display && data.pages.includes("admin_settings") && !data.pages.includes("admin_display")) {
+    data.pages.splice(data.pages.indexOf("admin_settings"), 0, "admin_display");
+  }
+  return data;
 }
 
 export async function fetchWorkspaceState(
   onUnauthorized?: () => void,
 ): Promise<AppStateData> {
-  return apiRequest<AppStateData>("state", undefined, onUnauthorized);
+  return withDisplayPage(await apiRequest<AppStateData>("state", undefined, onUnauthorized));
+}
+
+export async function pollWorkspaceState(revision: number, onUnauthorized: () => void, clock?: string) {
+  const result = await apiRequest<AppStateData | { unchanged: true }>(
+    `state?since=${revision}&clock=${encodeURIComponent(clock || "")}`, undefined, onUnauthorized,
+  );
+  return "unchanged" in result ? null : withDisplayPage(result);
 }
 
 export async function downloadAttachment(

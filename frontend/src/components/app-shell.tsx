@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Palette,
   SlidersHorizontal,
   Users,
   X,
@@ -33,6 +34,7 @@ export const PAGE_META: Record<PageKey, { label: string; Icon: React.ElementType
   home: { label: "统计趋势", Icon: BarChart3 },
   admin_users: { label: "用户管理", Icon: Users },
   admin_projects: { label: "项目管理", Icon: Settings2 },
+  admin_display: { label: "状态与看板", Icon: Palette },
   admin_settings: { label: "运维设置", Icon: SlidersHorizontal },
 };
 
@@ -294,7 +296,7 @@ export function AppShell({
               <span className="font-semibold text-slate-900 truncate">{pageTitle}</span>
               {selectedProject && (
                 <span className="inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-medium">
-                  {data.projects.find((p) => p.id === selectedProject)?.name}
+                  <span className="max-w-[23vw] truncate lg:max-w-64">{data.projects.find((p) => p.id === selectedProject)?.name}</span>
                   <button
                     type="button"
                     onClick={() => onProjectChange("")}
@@ -338,7 +340,7 @@ export function AppShell({
                 )}
               </button>
 
-              {data.canCreate && (
+              {data.canCreate && data.projects.length > 0 && (
                 <button
                   type="button"
                   data-act="new"

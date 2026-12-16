@@ -1,7 +1,8 @@
 import { ArrowRight, Bell, BellRing, CheckCheck, CheckCircle2, X } from "lucide-react";
 import { formatDt, getNextStep } from "../lib/workflow-rules";
 import type { AppStateData } from "../types/demand";
-import { EmptyState, StatusBadge } from "./ui-badges";
+import { RiskFlags, WorkStatus } from "./work-status";
+import { EmptyState } from "./ui-badges";
 
 interface InboxDrawerProps {
   open: boolean;
@@ -36,7 +37,7 @@ export function InboxDrawer({
   const updates = data.requests
     .filter(
       (r) =>
-        r.author === data.me ||
+        r.author === data.me || r.bizOwner === data.me || r.nextStep.actor === data.me || r.transfer?.who === data.me ||
         r.owner === data.me ||
         r.actions.includes("plan") ||
         r.actions.includes("assign"),
@@ -56,7 +57,7 @@ export function InboxDrawer({
         className="relative w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col z-10"
       >
         <div className="px-5 h-14 border-b border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
             <Bell className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-semibold text-slate-900">待办与动态</h2>
             {todos.length > 0 && (
@@ -90,6 +91,7 @@ export function InboxDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <p className="text-xs leading-5 text-slate-500">桌面提醒仅在本页可见并自动刷新时发送。离开后请回到这里核对待办。</p>
           <div>
             <h3 className="text-xs font-semibold text-slate-500 mb-2.5 flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500" />
@@ -111,13 +113,14 @@ export function InboxDrawer({
                       className="w-full p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 text-left transition cursor-pointer flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[11px] font-mono text-slate-400">{r.id}</span>
-                          <StatusBadge status={r.status} />
+                          <WorkStatus r={r} compact />
                         </div>
                         <p className="text-xs font-semibold text-slate-900 mt-1 truncate">
                           {r.title}
                         </p>
+                        <RiskFlags r={r} />
                       </div>
                       <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-medium">
                         {step.label}
@@ -173,6 +176,10 @@ export function InboxDrawer({
                         <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
                           {formatDt(r.updated)}
                         </span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <WorkStatus r={r} compact />
+                        <RiskFlags r={r} />
                       </div>
                       <p className="text-xs text-slate-500 mt-1 line-clamp-2">
                         {r.events[r.events.length - 1]?.text || "暂无最新进展"}

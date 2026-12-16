@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app.yaml
+# Replace with the image built from this checkout in your release overlay.
+images:
+  - name: flowdesk
+    newName: registry.example.invalid/platform/flowdesk
+    newTag: "1.0.0"
+configMapGenerator:
+  - name: flowdesk-config
+    literals:
+      - PGHOST=flowdesk-postgres
+      - PGPORT=5432
+      - PGUSER=flowdesk
+      - PGDATABASE=flowdesk
+      - PGSSLMODE=disable

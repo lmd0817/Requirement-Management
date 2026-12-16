@@ -1,4 +1,4 @@
-"""命令行定时热备份脚本, 可接入 Windows 任务计划或 Linux cron."""
+"""仅供旧 SQLite 数据迁移前创建快照。PostgreSQL 请使用 deploy/backup.sh。"""
 
 import argparse
 from pathlib import Path
@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ops_tools import create_sqlite_backup
+from flowdesk.legacy import create_sqlite_backup
 
 
 def main():

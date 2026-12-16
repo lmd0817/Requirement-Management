@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../app
+# Use the hostname in the server certificate. Never put passwords here.
+configMapGenerator:
+  - name: flowdesk-config
+    behavior: merge
+    literals:
+      - PGHOST=postgres.example.invalid
+      - PGPORT=5432
+      - PGDATABASE=flowdesk
+      - PGUSER=flowdesk
+      - PGSSLMODE=verify-full
+      - PGSSLROOTCERT=/etc/flowdesk/ca/ca.crt
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: flowdesk
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                volumeMounts:
+                  - name: db-ca
+                    mountPath: /etc/flowdesk/ca
+                    readOnly: true
+            volumes:
+              - name: db-ca
+                configMap:
+                  name: flowdesk-db-ca
+                  items:
+                    - key: ca.crt
+                      path: ca.crt

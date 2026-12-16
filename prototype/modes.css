@@ -1,0 +1,316 @@
+/* 三种协作方式沿用系统工作台，相同位置显示规则与实际办理人。 */
+.md-guide {
+  margin: 0 auto;
+  max-width: 1176px;
+}
+.md-heading,
+.md-h,
+.md-foot,
+.md-entry,
+.md-receivers > div,
+.md-project > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.md-heading {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.md-heading p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 5px;
+}
+.md-heading button {
+  flex: none;
+}
+.md-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.md-project {
+  --tone: var(--accent);
+  --tint: var(--soft);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: clamp(17px, 1.65vw, 26px);
+  overflow-wrap: anywhere;
+}
+.md-pool {
+  --tone: var(--green);
+  --tint: var(--mint);
+}
+.md-managed {
+  --tone: #965c19;
+  --tint: #fff4df;
+}
+.md-h > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--tone);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.md-h h2 {
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+.md-h small,
+.md-row small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.md-project dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+  border-block: 1px solid var(--line);
+  padding-block: 12px;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.md-project dt {
+  flex: none;
+  color: var(--body);
+}
+.md-project dd {
+  text-align: right;
+  color: var(--tone);
+  font-weight: 600;
+}
+.md-project ul {
+  padding: 0;
+  margin: 0 0 20px;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  color: var(--body);
+  font-size: 13px;
+}
+.md-project li:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  margin: 0 10px 2px 2px;
+}
+.md-project > div:last-child {
+  margin-top: auto;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.md-project .primary {
+  flex: 1;
+  padding: 8px;
+  min-width: 117px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.md-project .quiet {
+  font-size: 12px;
+  gap: 4px;
+  min-height: 34px;
+  padding: 2px;
+}
+.md-foot {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 14px 0 20px;
+  gap: 6px;
+}
+.md-link,
+.md-entry {
+  font-size: 13px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.md-link {
+  display: inline-block;
+  margin-top: 20px;
+}
+.md-link:hover,
+.md-entry:hover {
+  text-decoration: underline;
+}
+.md-entry {
+  background: var(--soft);
+  border-radius: 8px;
+  justify-content: space-between;
+  padding: 12px 15px;
+  margin-bottom: 20px;
+}
+.md-recent {
+  padding-block: 14px 6px;
+}
+.md-recent .section-head {
+  margin: 0 0 12px;
+  gap: 6px;
+}
+.md-recent .quiet {
+  font-size: 13px;
+  color: var(--accent);
+}
+.md-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 135px minmax(148px, 20%) 16px;
+  border-top: 1px solid var(--line);
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  justify-items: start;
+  font-size: 14px;
+  padding: 12px 0;
+}
+.md-row small {
+  display: block;
+  margin-top: 4px;
+}
+.md-row > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.md-row .tag {
+  white-space: normal;
+}
+.md-row > svg {
+  color: var(--muted);
+}
+.md-receivers {
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+.md-receivers > div {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.md-receivers small {
+  font-size: 13px;
+  color: var(--body);
+}
+dialog:has(.md-receivers) {
+  max-width: min(570px, 95vw);
+}
+dialog:has(.md-receivers) form {
+  gap: 11px;
+}
+dialog:has(.md-receivers) textarea {
+  min-height: 78px;
+}
+.lane-8 {
+  --tone: var(--muted);
+}
+@media (max-width: 1220px) {
+  .md-project > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .md-project .quiet {
+    min-height: 28px;
+  }
+}
+@media (max-width: 790px) {
+  .md-heading {
+    flex-wrap: wrap;
+  }
+  .md-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .md-project dl {
+    margin: 12px 0;
+    padding-block: 9px;
+  }
+  .md-project li {
+    display: inline;
+  }
+  .md-project ul {
+    display: flex;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .md-project > div:last-child {
+    display: flex;
+  }
+  .md-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .md-row > svg {
+    display: none;
+  }
+  .md-row > span:nth-child(3) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    grid-column: 1/-1;
+    color: var(--body);
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .md-row small {
+    margin-top: 0;
+  }
+  .md-foot {
+    align-items: start;
+  }
+  .md-foot svg {
+    margin-top: 2px;
+  }
+  .md-project .quiet {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 560px) {
+  .md-h h2 {
+    font-size: 16px;
+  }
+  .md-heading p {
+    font-size: 13px;
+  }
+  .md-recent h2 {
+    font-size: 16px;
+  }
+  .md-row .tag {
+    max-width: 92px;
+  }
+  .md-heading button {
+    width: 100%;
+  }
+  .md-project {
+    padding: 14px;
+  }
+  .md-receivers {
+    padding: 10px;
+    min-width: 0;
+  }
+  .md-receivers > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.tools .md-mobile-change {
+  display: none;
+}
+@media (max-width: 620px) {
+  .tools .md-mobile-change {
+    display: inline-flex;
+    color: var(--accent);
+    font-size: 13px;
+    gap: 4px;
+  }
+}

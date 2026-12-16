@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from accounts import DEMO_ACCOUNTS, reset_login_throttle
-from server import Handler, initialize
+from flowdesk.demo import DEMO_ACCOUNTS
+from flowdesk.legacy import Handler, initialize
 
 
 class QuietHandler(Handler):
@@ -21,7 +21,6 @@ class QuietHandler(Handler):
 
 class PlatformV3Test(unittest.TestCase):
     def setUp(self):
-        reset_login_throttle()
         self.tmp = tempfile.TemporaryDirectory()
         self.db_path = Path(self.tmp.name) / "v3_test.sqlite"
         initialize(self.db_path)
@@ -32,7 +31,6 @@ class PlatformV3Test(unittest.TestCase):
         self.url = f"http://127.0.0.1:{self.server.server_port}/api/"
 
     def tearDown(self):
-        reset_login_throttle()
         self.server.shutdown()
         self.thread.join()
         self.server.server_close()

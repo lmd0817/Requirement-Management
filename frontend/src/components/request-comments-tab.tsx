@@ -18,6 +18,7 @@ export function RequestCommentsTab({
 }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<EncodedFile[]>([]);
+  const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
 
@@ -25,7 +26,7 @@ export function RequestCommentsTab({
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (sending) return;
+    if (sending || reading) return;
     if (!text.trim() && !files.length) {
       setErr("请输入讨论内容或添加附件");
       return;
@@ -103,12 +104,12 @@ export function RequestCommentsTab({
           placeholder="输入讨论内容, 或补充截图与说明文件..."
           className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white text-sm focus:outline-none focus:border-indigo-500"
         />
-        <MultiFileUploader files={files} onChange={setFiles} compact />
+        <MultiFileUploader files={files} onChange={setFiles} onReadingChange={setReading} compact />
         {err && <p className="text-xs text-rose-600">{err}</p>}
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={sending}
+            disabled={sending || reading}
             className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
           >
             <Send className="h-3.5 w-3.5" />

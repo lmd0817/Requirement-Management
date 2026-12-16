@@ -1,8 +1,11 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, FolderKanban, Pencil, Plus, Trash2, X } from "lucide-react";
-import { apiRequest } from "../lib/api-client";
-import { userHasRole } from "../lib/workflow-rules";
+import { useCallback, useEffect, useState } from "react";
+import { FolderKanban, Pencil, Plus, Trash2 } from "lucide-react";
+import { ApiError, apiRequest } from "../lib/api-client";
+import { todayKey, userHasRole } from "../lib/workflow-rules";
 import type { ProjectItem, UserItem } from "../types/demand";
+import { modeLabel } from "./work-status";
+import { AdminDialog } from "./admin-dialog";
+import { AdminProjectEditor } from "./admin-project-editor";
 
 interface AdminProjectRow extends ProjectItem {
   requestCount?: number;
@@ -10,6 +13,7 @@ interface AdminProjectRow extends ProjectItem {
 }
 
 interface OverviewResponse {
+  allowCascade: boolean;
   users: UserItem[];
   projects: AdminProjectRow[];
 }
@@ -22,6 +26,7 @@ export function AdminProjectsPage({
   onToast: (msg: string) => void;
 }) {
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [editing, setEditing] = useState<(AdminProjectRow & { isNew?: boolean }) | null>(null);
   const [deleting, setDeleting] = useState<AdminProjectRow | null>(null);
   const [confirmCascade, setConfirmCascade] = useState(false);
@@ -29,37 +34,41 @@ export function AdminProjectsPage({
   const [saving, setSaving] = useState(false);
 
   const loadOverview = useCallback(async () => {
-    const res = await apiRequest<OverviewResponse>("admin/overview");
-    setOverview(res);
+    setLoadError(false);
+    try {
+      setOverview(await apiRequest<OverviewResponse>("admin/overview"));
+    } catch {
+      setLoadError(true);
+    }
   }, []);
 
   useEffect(() => {
-    loadOverview().catch(() => {});
+    void loadOverview();
   }, [loadOverview]);
 
   const users = (overview?.users || []).filter((u) => u.active !== false);
-  const managers = users.filter((u) => userHasRole(u, "项目负责人"));
   const devs = users.filter((u) => userHasRole(u, "交付负责人"));
   const projects = overview?.projects || [];
+  const canAssign = devs.length > 0;
+  const allowCascade = overview?.allowCascade === true;
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSubmit(draft: ProjectItem) {
     if (!editing || saving) return;
     setSaving(true);
     setErr("");
-    const fd = new FormData(e.currentTarget);
-    const body = Object.fromEntries(fd.entries());
+    const { id, name, color, team, owner, manager, proxy, proxyUntil, mode, members, hours, transferHours } = draft;
     try {
       await apiRequest("admin/projects", {
-        ...body,
-        id: editing.isNew ? body.id : editing.id,
+        id, name, color, team, owner, manager, proxy, proxyUntil, mode, members, hours, transferHours,
+        version: editing.isNew ? undefined : editing.version,
       });
-      onToast(editing.isNew ? "新项目已创建" : "项目配置已更新");
+      onToast(editing.isNew ? "新项目已创建" : "项目规则已发布");
       setEditing(null);
       await loadOverview();
-      await onChanged();
+      await onChanged().catch(() => onToast("发布成功，请刷新工作台查看最新配置。"));
     } catch (error) {
-      setErr(error instanceof Error ? error.message : "保存失败");
+      if (error instanceof ApiError && error.status === 409) await loadOverview();
+      setErr(error instanceof Error ? error.message : "发布失败，请重试");
     } finally {
       setSaving(false);
     }
@@ -68,6 +77,7 @@ export function AdminProjectsPage({
   async function handleDelete() {
     if (!deleting || saving) return;
     const hasData = (deleting.requestCount || 0) > 0 || (deleting.baselineCount || 0) > 0;
+    if (hasData && !allowCascade) return;
     if (hasData && !confirmCascade) {
       setErr("请先勾选确认清理该项目关联的需求与范围基线");
       return;
@@ -77,22 +87,33 @@ export function AdminProjectsPage({
     try {
       await apiRequest("admin/projects/delete", {
         id: deleting.id,
+        version: deleting.version,
         force: hasData ? confirmCascade : false,
       });
       onToast(`项目「${deleting.name}」已删除`);
       setDeleting(null);
       setConfirmCascade(false);
       await loadOverview();
-      await onChanged();
+      await onChanged().catch(() => onToast("删除成功，请刷新工作台查看最新配置。"));
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setDeleting(null);
+        onToast(error.message);
+        void loadOverview();
+        return;
+      }
       setErr(error instanceof Error ? error.message : "删除失败");
     } finally {
       setSaving(false);
     }
   }
 
-  const inputCls =
-    "w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:border-indigo-500";
+  if (loadError) return (
+    <p role="alert" className="text-sm text-slate-600">
+      项目列表加载失败。<button className="text-indigo-600 underline" onClick={loadOverview}>重试</button>
+    </p>
+  );
+  if (!overview) return <p role="status" className="text-sm text-slate-500">正在加载项目列表…</p>;
 
   return (
     <div className="space-y-5">
@@ -102,11 +123,12 @@ export function AdminProjectsPage({
             项目与团队配置
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            管理平台承接项目, 支持新增、配置负责人/交付团队以及安全删除项目。
+            按项目选择协作模式与接单成员。{!allowCascade && "仅可删除没有需求和基线的空项目。"}
           </p>
         </div>
         <button
           type="button"
+          disabled={!canAssign}
           onClick={() => {
             setErr("");
             setEditing({
@@ -114,31 +136,46 @@ export function AdminProjectsPage({
               name: "",
               color: "blue",
               team: "",
-              owner: devs[0]?.id || "",
-              manager: managers[0]?.id || "",
+              owner: "",
+              manager: "",
+              mode: "direct",
+              members: devs.length === 1 ? [devs[0].id] : [],
+              hours: 24,
+              transferHours: 24,
+              proxy: "",
+              proxyUntil: "",
+              effectiveManager: "",
               isNew: true,
             });
           }}
-          className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+          className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-xs cursor-pointer"
         >
           <Plus className="h-4 w-4" />新建项目
         </button>
       </div>
 
+      {(!canAssign || !projects.length) && (
+        <p className="p-5 text-sm text-slate-600 bg-white rounded-xl border border-slate-200">
+          {canAssign ? "暂无接收项目。新建项目后，业务人员即可向该项目提交需求。" : "请先在用户管理中配置已启用的开发人员，再新建项目。"}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {projects.map((p) => {
           const mgr = overview?.users.find((u) => u.id === p.manager);
+          const proxy = overview.users.find((u) => u.id === p.proxy);
           const owner = overview?.users.find((u) => u.id === p.owner);
+          const protectedProject = !allowCascade && Boolean(p.requestCount || p.baselineCount);
           return (
-            <article key={p.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <article key={p.id} className="min-w-0 bg-white rounded-xl border border-slate-200 p-4 space-y-4 break-all">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0">
+                  <span className="size-10 rounded-xl bg-indigo-50 text-indigo-600 hidden sm:grid place-items-center shrink-0">
                     <FolderKanban className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="text-base font-bold text-slate-900 truncate">{p.name}</h2>
-                    <span className="text-xs font-mono text-slate-400">{p.id}</span>
+                    <h2 title={p.name} className="text-base font-bold text-slate-900 truncate">{p.name}</h2>
+                    <span className="text-xs font-mono text-slate-500">{p.id}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -155,12 +192,14 @@ export function AdminProjectsPage({
                   <button
                     type="button"
                     aria-label={`删除项目 ${p.name}`}
+                    disabled={protectedProject}
+                    title={protectedProject ? "项目已有需求或基线，无法删除" : "删除项目"}
                     onClick={() => {
                       setErr("");
                       setConfirmCascade(false);
                       setDeleting(p);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-xs text-rose-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs text-rose-700 cursor-pointer"
                   >
                     <Trash2 className="h-3 w-3" />删除
                   </button>
@@ -169,16 +208,24 @@ export function AdminProjectsPage({
 
               <div className="space-y-2 pt-3 border-t border-slate-100 text-xs">
                 <div className="flex justify-between">
+                  <span className="text-indigo-700 font-semibold">{modeLabel(p.mode)} · V{p.version}</span>
+                  <span className="text-slate-600">{p.openCount || 0} 条在办</span>
+                </div>
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-500">负责交付团队</span>
                   <span className="font-medium text-slate-800">{p.team}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">项目负责人</span>
-                  <span className="font-medium text-slate-800">{mgr?.name || p.manager}</span>
+                  <span className="font-medium text-slate-800">{mgr?.name || p.manager || "未指定"}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">默认开发跟进人</span>
-                  <span className="font-medium text-slate-800">{owner?.name || p.owner}</span>
+                {proxy && <div className="flex justify-between gap-2 text-amber-700">
+                  <span>{p.proxyUntil < todayKey() ? "代理已过期" : "代理至 " + p.proxyUntil}</span>
+                  <span>{proxy.name}</span>
+                </div>}
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">{p.mode === "legacy" ? "默认开发人员" : `${p.members.length} 位成员 · 推荐开发`}</span>
+                  <span className="font-medium text-slate-800">{owner?.name || p.owner || "未指定"}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-100">
                   <span className="text-slate-500">关联需求 / 基线</span>
@@ -192,99 +239,20 @@ export function AdminProjectsPage({
         })}
       </div>
 
-      {/* 编辑 / 新建弹窗 */}
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setEditing(null)} />
-          <section role="dialog" aria-modal="true" className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl z-10 w-full max-w-md overflow-hidden">
-            <header className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
-                {editing.isNew ? "新建接收项目" : `编辑项目 · ${editing.name}`}
-              </h2>
-              <button type="button" onClick={() => setEditing(null)} className="h-8 w-8 grid place-items-center rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
-                <X className="h-4 w-4" />
-              </button>
-            </header>
+      {editing && <AdminProjectEditor original={editing} users={overview.users} error={err} saving={saving}
+        onSave={handleSubmit} onClose={() => setEditing(null)} />}
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {editing.isNew && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">项目英文标识 *</label>
-                  <input name="id" required placeholder="例如: hr-portal" className={inputCls} />
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">项目名称 *</label>
-                <input name="name" required defaultValue={editing.name} placeholder="例如: 人力资源数字化" className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">负责交付团队 *</label>
-                <input name="team" required defaultValue={editing.team} placeholder="例如: 数据产品组" className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">项目负责人 *</label>
-                <select name="manager" required defaultValue={editing.manager} className={inputCls}>
-                  {managers.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name} · {u.team}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">默认开发负责人 *</label>
-                <select name="owner" required defaultValue={editing.owner} className={inputCls}>
-                  {devs.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name} · {u.team}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">标识色</label>
-                <select name="color" defaultValue={editing.color} className={inputCls}>
-                  <option value="blue">科技蓝</option>
-                  <option value="teal">青绿色</option>
-                  <option value="purple">靛紫色</option>
-                </select>
-              </div>
-
-              {err && <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{err}</p>}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setEditing(null)} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
-                  取消
-                </button>
-                <button type="submit" disabled={saving} className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
-                  {saving ? "保存中..." : "确认保存"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
-
-      {/* 安全删除确认弹窗 */}
       {deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setDeleting(null)} />
-          <section role="dialog" aria-modal="true" className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl z-10 w-full max-w-md overflow-hidden">
-            <header className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-rose-700">
-                <AlertTriangle className="h-4 w-4" />
-                <h2 className="text-base font-bold">删除项目 · {deleting.name}</h2>
-              </div>
-              <button type="button" onClick={() => setDeleting(null)} className="h-8 w-8 grid place-items-center rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
-                <X className="h-4 w-4" />
-              </button>
-            </header>
-
+        <AdminDialog title={`删除项目 · ${deleting.name}`} busy={saving} onClose={() => setDeleting(null)}>
             <div className="p-6 space-y-4 text-sm">
               <p className="text-slate-600">
-                确定要删除项目 <strong className="text-slate-900">{deleting.name}</strong> ({deleting.id}) 吗?
+                确定要删除项目 <strong className="text-slate-900">{deleting.name}</strong> （{deleting.id}）吗？
               </p>
 
-              {((deleting.requestCount || 0) > 0 || (deleting.baselineCount || 0) > 0) && (
+              {allowCascade && ((deleting.requestCount || 0) > 0 || (deleting.baselineCount || 0) > 0) && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5 text-xs text-rose-800">
                   <p className="font-semibold">
-                    风险提示: 该项目下目前存在 {deleting.requestCount || 0} 条需求单和 {deleting.baselineCount || 0} 份范围基线, 删除后不可恢复。
+                    该项目下目前存在 {deleting.requestCount || 0} 条需求单和 {deleting.baselineCount || 0} 份范围基线，删除后不可恢复。
                   </p>
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input
@@ -301,7 +269,7 @@ export function AdminProjectsPage({
               {err && <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{err}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setDeleting(null)} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
+                <button type="button" disabled={saving} onClick={() => setDeleting(null)} className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
                   取消
                 </button>
                 <button
@@ -314,8 +282,7 @@ export function AdminProjectsPage({
                 </button>
               </div>
             </div>
-          </section>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

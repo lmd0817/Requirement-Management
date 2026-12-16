@@ -31,7 +31,18 @@ export const COMMAND_LABELS: Record<string, string> = {
   take: "接单并确认标准",
   arrange: "指派并排期",
   claim: "先接单评估",
-  assign: "指派负责人",
+  assign: "指派开发人员",
+  decline: "拒绝接单",
+  release: "退回认领池",
+  handover: "发起交接",
+  receive: "确认接手",
+  cancel_handover: "取消交接",
+  confirm_terms: "确认交付差异",
+  revise_terms: "退回复评",
+  consent: "确认变更",
+  withdraw: "撤回变更",
+  resume: "确认恢复",
+  convert: "转为下期需求",
   assess: "提交评估意见",
   ask: "请求补充",
   supplement: "补充资料",
@@ -52,6 +63,20 @@ export const COMMAND_LABELS: Record<string, string> = {
   link: "关联同类需求",
 };
 
+export function commandLabel(cmd: string, r: RequestRecord, me: string): string {
+  if (cmd === "cancel_handover" && r.transfer?.to === me) return "拒绝接手";
+  if (cmd === "deliver" && r.rounds?.some((x) => x.result)) return "重新交付";
+  if (r.mode && r.mode !== "legacy") {
+    if (cmd === "take") return "接单并承诺";
+    if (cmd === "claim") return r.mode === "pool" ? "认领需求" : "接单评估";
+    if (cmd === "assess" && r.mode !== "managed") return "评估并承诺";
+    if (cmd === "assign" && (r.owner || r.mode === "direct")) return "重新指定开发";
+    if (cmd === "reject" && r.mode !== "managed") return "撤销需求";
+    if (cmd === "decide" && r.mode !== "managed") return "确认变更决定";
+  }
+  return COMMAND_LABELS[cmd] || cmd;
+}
+
 export const publicRoleLabel = (role: string): string =>
   ({ 业务提交人: "业务人员", 交付负责人: "开发人员" })[role] || role;
 
@@ -66,10 +91,10 @@ export function userHasRole(user: UserItem | undefined, role: string): boolean {
 }
 
 export const isClosed = (r: RequestRecord): boolean =>
-  ["已完成", "未采纳"].includes(r.status);
+  r.presentation.ended;
 
 export const getOpenChange = (r: RequestRecord): ChangeRecord | undefined =>
-  r.changes.find((x) => ["待评估", "待决策"].includes(x.status));
+  r.changes.find((x) => ["待评估", "待业务确认", "待决策"].includes(x.status));
 
 export function todayKey(d = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(d);
@@ -82,7 +107,10 @@ export function formatDt(s?: string): string {
 export function getWorkKind(r: RequestRecord): string {
   const ch = getOpenChange(r);
   if (isClosed(r)) return "closed";
-  if (ch) return ch.status === "待评估" ? "impact" : "decide";
+  if (r.transfer) return "receive";
+  if (r.recovery) return "recovery";
+  if (ch) return ch.status === "待评估" ? "impact" : ch.status === "待业务确认" ? "consent" : "decide";
+  if (r.nextStep.action === "confirm_terms" || r.nextStep.action === "resume") return r.nextStep.action;
   const map: Record<string, string> = {
     已提交: "intake",
     评估中: r.reviewed ? "plan" : "review",
@@ -109,28 +137,9 @@ export function getHandoff(
 ): HandoffInfo {
   const kind = getWorkKind(r);
   const p = projects.find((x) => x.id === r.project);
-  const map: Record<string, [string, string]> = {
-    intake: ["", "指派开发人员或由团队接单"],
-    review: [r.owner, "确认业务场景和完成标准"],
-    plan: [p?.manager || "", "决定是否排入本期"],
-    defer: [p?.manager || "", "暂缓安排, 待重新排期"],
-    supplement: [r.author, "补充所需业务资料"],
-    start: [r.owner, "按约定开始开发"],
-    develop: [r.owner, "完成开发并提交验收"],
-    accept: [r.author, "核对交付结果并验收"],
-    impact: [r.owner, "评估变更影响和预计交付日"],
-    decide: [p?.manager || "", "决定是否调整本期约定"],
-    closed: ["", r.status === "已完成" ? "业务已验收通过" : "已决定不采纳"],
-  };
-  const [personId, instruction] = map[kind] || ["", ""];
-  const foundUser = users.find((u) => u.id === personId);
-  const actor =
-    foundUser?.name ||
-    (kind === "closed"
-      ? "已结束"
-      : kind === "decide" || kind === "plan" || kind === "defer"
-        ? "项目负责人"
-        : p?.team || "接收团队");
+  const { actor: personId, label: instruction } = r.nextStep;
+  const actor = users.find((u) => u.id === personId)?.name ||
+    (kind === "closed" ? "已结束" : r.recovery || !r.nextStep.action ? "系统管理员" : p?.team || "接收团队");
   return { kind, personId, actor, instruction };
 }
 
@@ -145,6 +154,23 @@ export interface StepAction {
 export function getNextStep(r: RequestRecord, me: string): StepAction {
   const can = (k: string) => r.actions.includes(k);
   const kind = getWorkKind(r);
+  if (r.nextStep.action === "assign" && r.owner && can("assign") && r.nextStep.actor === me) {
+    return { cmd: "assign", label: r.nextStep.label };
+  }
+  if (r.mode && r.mode !== "legacy") {
+    const { action, actor } = r.nextStep;
+    const item = getOpenChange(r)?.id;
+    if (action === "accept" && can("accept")) return { cmd: "accept", label: "去验收", inspect: true };
+    if (action && action !== "task" && can(action) && (!actor || actor === me)) {
+      const step = { cmd: action, label: commandLabel(action, r, me) };
+      return ["impact", "consent", "decide"].includes(action) ? { ...step, item, tab: "changes" } : step;
+    }
+    if (can("task") && r.tasks.some((t) => !t.done && (r.owner === me || t.owner === me))) {
+      return { tab: "tasks", label: "处理任务" };
+    }
+    if (item) return { tab: "changes", label: "看变更进度" };
+    return { tab: "summary", label: isClosed(r) ? "查看结果" : "看详情" };
+  }
   if (kind === "impact" || kind === "decide") {
     const ch = getOpenChange(r);
     if (can(kind) && ch) {
@@ -178,16 +204,14 @@ export function getNextStep(r: RequestRecord, me: string): StepAction {
 }
 
 export function isRiskRequest(r: RequestRecord): boolean {
-  if (isClosed(r) || !r.due) return false;
-  const today = todayKey();
-  return r.due < today || (!!r.forecastDue && r.forecastDue > r.due);
+  return r.presentation.flags.some((flag) => flag.tone === "red" || ["near", "rework"].includes(flag.key));
 }
 
 /** 导出当前可见需求清单为 UTF-8 BOM CSV 文件 */
 export function exportRequestsCsv(rows: RequestRecord[], data: AppStateData): void {
   const userName = (id: string) => data.users.find((u) => u.id === id)?.name || "";
   const projName = (id: string) => data.projects.find((p) => p.id === id)?.name || id;
-  const headers = ["单号", "需求标题", "所属项目", "状态", "优先级", "提交人", "跟进人", "期望日期", "承诺交付日", "预计交付日", "纳入本期", "更新时间"];
+  const headers = ["单号", "需求标题", "所属项目", "当前阶段", "办理状态", "原始状态", "风险与提醒", "下一步", "优先级", "提交人", "业务经办人", "开发人员", "期望日期", "承诺交付日", "预计交付日", "纳入本期", "更新时间"];
   const escapeCsv = (val: string) => `"${String(val ?? "").replace(/"/g, '""')}"`;
   const lines = [
     headers.map(escapeCsv).join(","),
@@ -196,10 +220,15 @@ export function exportRequestsCsv(rows: RequestRecord[], data: AppStateData): vo
         r.id,
         r.title,
         projName(r.project),
-        r.status,
+        r.presentation.title,
+        r.presentation.label,
+        r.presentation.state,
+        r.presentation.flags.map((x) => x.label).join(" / "),
+        r.nextStep.label,
         r.priority,
         userName(r.author),
-        userName(r.owner) || "待接单",
+        userName(r.bizOwner || r.author),
+        userName(r.owner),
         r.wanted || "",
         r.due || "",
         r.forecastDue || "",

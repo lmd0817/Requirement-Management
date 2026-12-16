@@ -1,167 +1,107 @@
-import { ArrowRight, CalendarClock } from "lucide-react";
-import { getHandoff, getNextStep, isClosed, isRiskRequest, todayKey } from "../lib/workflow-rules";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { getHandoff, getNextStep } from "../lib/workflow-rules";
 import type { AppStateData, RequestRecord } from "../types/demand";
-import { EmptyState, PriorityTag, StatusBadge, UserAvatar } from "./ui-badges";
+import { DeliveryDates, TicketMeta } from "./request-table";
+import { PhaseBadge, RiskFlags, WorkStatus } from "./work-status";
 
-interface KanbanBoardProps {
+interface KanbanProps {
   rows: RequestRecord[];
   data: AppStateData;
-  onSelect: (id: string, tab?: string) => void;
-  onQuickCommand: (id: string, cmd: string, item?: number) => void;
+  activeId: string;
+  expanded: string;
+  setExpanded: (title: string) => void;
+  onPreview: (id: string) => void;
+  onDrill: (title: string) => void;
 }
 
-const COLUMNS = [
-  {
-    key: "intake",
-    title: "待接单 / 待补充",
-    dot: "bg-slate-400",
-    statuses: ["已提交", "待补充"],
-  },
-  {
-    key: "assess",
-    title: "评估与待排期",
-    dot: "bg-indigo-500",
-    statuses: ["评估中"],
-  },
-  {
-    key: "build",
-    title: "已排期 / 开发中",
-    dot: "bg-blue-500",
-    statuses: ["已排期", "开发中"],
-  },
-  {
-    key: "accept",
-    title: "待业务验收",
-    dot: "bg-orange-500",
-    statuses: ["待验收"],
-  },
-  {
-    key: "ended",
-    title: "已完成 / 暂缓",
-    dot: "bg-emerald-500",
-    statuses: ["已完成", "暂缓", "未采纳"],
-  },
-];
+const perLane = 3;
 
-export function KanbanBoard({
-  rows,
-  data,
-  onSelect,
-  onQuickCommand,
-}: KanbanBoardProps) {
-  if (!rows.length) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200">
-        <EmptyState title="没有匹配的需求" desc="调整筛选条件后查看各阶段卡片分布" />
-      </div>
-    );
+export function KanbanBoard({ rows, data, activeId, expanded, setExpanded, onPreview, onDrill }: KanbanProps) {
+  const groups = new Map<string, RequestRecord[]>();
+  for (const row of rows) {
+    const { title } = row.presentation;
+    if (!groups.has(title)) groups.set(title, []);
+    groups.get(title)!.push(row);
   }
-
-  const today = todayKey();
-
+  const stages = data.display.titles.filter(key => groups.has(key));
+  const stopped = data.display.fixed.filter(key => groups.has(key) && !stages.includes(key));
+  const columns = stages.length ? stages : stopped;
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5 items-start">
-      {COLUMNS.map((col) => {
-        const items = rows.filter((r) => col.statuses.includes(r.status));
-        return (
-          <section
-            key={col.key}
-            className="bg-slate-100/70 border border-slate-200/80 rounded-xl p-2.5 flex flex-col max-h-[72vh]"
-          >
-            <header className="flex items-center justify-between px-1.5 pb-2.5 pt-0.5">
-              <div className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${col.dot}`} />
-                <h3 className="text-xs font-semibold text-slate-700">{col.title}</h3>
-              </div>
-              <span className="px-1.5 py-0.5 text-[11px] font-mono font-semibold text-slate-500 bg-white border border-slate-200 rounded-md">
-                {items.length}
-              </span>
-            </header>
-
-            <div className="space-y-2 overflow-y-auto pr-0.5">
-              {items.length ? (
-                items.map((r) => {
-                  const proj = data.projects.find((p) => p.id === r.project);
-                  const owner = data.users.find((u) => u.id === r.owner);
-                  const step = getNextStep(r, data.me);
+    <div data-board-lanes className="board-lanes bg-slate-50/80 p-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span aria-live="polite">共 {rows.length} 条 · 每栏最多 {perLane} 条</span>
+        {!!stages.length && !!stopped.length && (
+          <div className="flex flex-wrap items-center gap-2">
+            {stopped.map(title => (
+              <button type="button" key={title} onClick={() => onDrill(title)} data-closed={title}
+                className="flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-700 hover:border-indigo-300">
+                {title} <b>{groups.get(title)!.length}</b> <ChevronRight className="size-3" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="board-columns grid items-start gap-3">
+        {columns.map(title => {
+          const group = groups.get(title)!;
+          const selected = group.findIndex(r => r.id === activeId);
+          const first = selected < perLane ? 0 : Math.min(selected, group.length - perLane);
+          const open = expanded === title;
+          return (
+            <section key={title} data-lane={title} data-open={open}
+              className="min-w-0 rounded-xl border border-slate-200 bg-slate-100/80 p-2">
+              <header className="flex items-center justify-between gap-1">
+                <button type="button" onClick={() => onDrill(title)}
+                  aria-label={`查看${title}全部 ${group.length} 条`}
+                  className="flex min-h-8 flex-1 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 hover:text-indigo-700">
+                  <PhaseBadge title={title} style={group[0].presentation} />
+                  <span className="tabular-nums">{group.length}</span>
+                  <ChevronRight className="size-3.5" />
+                </button>
+                <button type="button" aria-expanded={open} aria-label={`展开或收起${title}`}
+                  onClick={() => setExpanded(open ? "" : title)}
+                  className="board-toggle grid size-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white">
+                  <ChevronDown className={`size-4 ${open ? "rotate-180" : ""}`} />
+                </button>
+              </header>
+              <div className="board-stack mt-2 space-y-2">
+                {group.slice(first, first + perLane).map(r => {
                   const flow = getHandoff(r, data.users, data.projects);
-                  const isActionable = Boolean(step.cmd || step.tab === "tasks");
-                  const actionType = step.cmd && !step.inspect ? "command" : "detail";
-                  const risk = isRiskRequest(r);
-                  const overdue = !isClosed(r) && !!r.due && r.due < today;
-
+                  const step = getNextStep(r, data.me);
                   return (
-                    <article
-                      key={r.id}
-                      onClick={() => onSelect(r.id, step.tab || "summary")}
-                      className="bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl p-3 shadow-2xs transition cursor-pointer group"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-slate-400">{r.id}</span>
-                        <PriorityTag priority={r.priority} />
-                      </div>
-
-                      <h4 className="text-[13px] font-semibold text-slate-900 group-hover:text-indigo-600 mt-1.5 line-clamp-2 leading-snug">
+                    <button type="button" key={r.id} onClick={() => onPreview(r.id)} data-preview-id={r.id}
+                      title={r.title} data-active={r.id === activeId}
+                      className="group block w-full cursor-pointer rounded-lg border border-slate-200 bg-white p-3 text-left shadow-2xs transition hover:border-indigo-300 data-[active=true]:border-indigo-400">
+                      <span className="line-clamp-2 text-[13px] font-semibold text-slate-900 group-hover:text-indigo-700">
                         {r.title}
-                      </h4>
-
-                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <StatusBadge status={r.status} />
-                        <span className="text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                          {proj?.name}
+                      </span>
+                      <TicketMeta r={r} data={data} />
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <WorkStatus r={r} compact />
+                        <RiskFlags r={r} />
+                      </div>
+                      {data.display.prefs.showDates && (
+                        <div className="mt-2 text-[11px] text-slate-600 tabular-nums"><DeliveryDates r={r} /></div>
+                      )}
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-xs">
+                        <span className="min-w-0 truncate font-medium text-slate-700" data-handoff-actor>{flow.actor}</span>
+                        <span data-handoff-instruction
+                          className={step.cmd || step.tab === "tasks" ? "text-indigo-700" : "text-slate-500"}>
+                          {flow.instruction}
                         </span>
                       </div>
-
-                      {(r.due || risk) && (
-                        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] tabular-nums">
-                          <CalendarClock
-                            className={`h-3.5 w-3.5 ${risk ? "text-rose-500" : "text-slate-400"}`}
-                          />
-                          <span className={risk ? "text-rose-600 font-medium" : "text-slate-500"}>
-                            {overdue ? `已逾期 (${r.due})` : r.due || "未排期"}
-                            {!overdue && risk && r.forecastDue ? ` · 预计 ${r.forecastDue}` : ""}
-                          </span>
-                        </div>
-                      )}
-
-                      <div
-                        className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <UserAvatar user={owner} size="sm" />
-                          <span className="text-[11px] text-slate-500 truncate">
-                            {flow.actor}
-                          </span>
-                        </div>
-
-                        {isActionable && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (actionType === "command" && step.cmd) {
-                                onQuickCommand(r.id, step.cmd, step.item);
-                              } else {
-                                onSelect(r.id, step.tab || "summary");
-                              }
-                            }}
-                            className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium cursor-pointer shrink-0"
-                          >
-                            {step.label}
-                            <ArrowRight className="h-2.5 w-2.5" />
-                          </button>
-                        )}
-                      </div>
-                    </article>
+                    </button>
                   );
-                })
-              ) : (
-                <div className="py-8 text-center text-[11px] text-slate-400">暂无需求</div>
-              )}
-            </div>
-          </section>
-        );
-      })}
+                })}
+                <button type="button" onClick={() => onDrill(title)}
+                  className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-md py-2 text-xs font-medium text-slate-600 hover:bg-white hover:text-indigo-700">
+                  查看全部 {group.length} 条 <ChevronRight className="size-3" />
+                </button>
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
